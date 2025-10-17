@@ -1,44 +1,234 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   GraduationCap,
-  Plus,
-  Users,
+  Search,
   BookOpen,
+  Trophy,
+  Flame,
   TrendingUp,
-  DollarSign,
-  Eye,
-  Star,
+  BookCopy,
   Clock,
+  Star,
+  PlayCircle,
+  LogOut,
+  User,
+  FileText,
+  UserCheck,
+  Users,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { useState, useEffect } from "react";
+import { useProfile } from "@/hooks/useProfile";
+import { getInitials } from "@/lib/string";
+import { Skeleton } from "@/components/ui/skeleton";
+import NotificationCenter from "@/components/NotificationCenter";
+import PendingApprovalsWidget from "@/components/PendingApprovalsWidget";
+import { Database } from "@/integrations/supabase/types";
+
+type TeacherCourse = Database['public']['Tables']['courses']['Row'];
 
 const TeacherDashboard = () => {
-  const courses = [
-    {
-      id: 1,
-      title: "Advanced Web Development",
-      students: 245,
-      rating: 4.8,
-      revenue: 12450,
-      status: "Published",
-      thumbnail: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=400",
-    },
-    {
-      id: 2,
-      title: "React Masterclass 2025",
-      students: 189,
-      rating: 4.9,
-      revenue: 9870,
-      status: "Published",
-      thumbnail: "https://images.unsplash.com/photo-1633356122102-3fe601e05bd2?w=400",
-    },
-  ];
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { profile, isLoading: isLoadingProfile } = useProfile();
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
+  const [loadingApprovals, setLoadingApprovals] = useState(true);
+  const [teacherCourses, setTeacherCourses] = useState<TeacherCourse[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [coursesError, setCoursesError] = useState<string | null>(null);
+  const [teacherCoursesCount, setTeacherCoursesCount] = useState(0);
+  const [totalStudentsCount, setTotalStudentsCount] = useState(0);
+  const [totalSubmissionsCount, setTotalSubmissionsCount] = useState(0);
+  const [pendingGradingCount, setPendingGradingCount] = useState(0);
+  const [totalAssignmentsCount, setTotalAssignmentsCount] = useState(0);
 
-  const recentActivity = [
-    { id: 1, type: "enrollment", student: "John Doe", course: "Advanced Web Development", time: "2h ago" },
-    { id: 2, type: "review", student: "Jane Smith", course: "React Masterclass 2025", time: "5h ago" },
-    { id: 3, type: "question", student: "Mike Johnson", course: "Advanced Web Development", time: "1d ago" },
-  ];
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      toast({
+        title: "Logged out",
+        description: "You have been successfully logged out",
+      });
+      navigate("/");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+      setIsLoggingOut(false);
+    }
+  };
+
+  const fetchPendingApprovalsCount = async () => {
+    setLoadingApprovals(true);
+    try {
+      const { count, error } = await supabase
+        .from('pending_approvals')
+        .select('*', { count: 'exact', head: true });
+
+      if (error) throw error;
+
+      setPendingApprovalsCount(count || 0);
+    } catch (err) {
+      console.error('Error fetching pending approvals count:', err);
+      toast({
+        title: 'Error',
+        description: 'Could not load pending approvals count.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingApprovals(false);
+    }
+  };
+
+  const fetchTeacherCourses = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .eq('teacher_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(2);
+
+      if (error) throw error;
+      setTeacherCourses(data || []);
+    } catch (err: any) {
+      console.error("Error fetching teacher courses:", err);
+      const isSchemaError = err.message.includes("schema cache") || err.message.includes("could not find the table");
+      const errorMessage = isSchemaError
+        ? "Unable to load data. Please refresh. If the problem persists, contact support."
+        : "Unable to load courses. Please refresh the page or contact support if the issue persists.";
+      setCoursesError(errorMessage);
+      toast({ title: "Error", description: errorMessage, variant: "destructive" });
+    }
+  };
+
+  const fetchTeacherCoursesCount = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { count, error } = await supabase
+        .from('courses')
+        .select('*', { count: 'exact', head: true })
+        .eq('teacher_id', user.id);
+
+      if (error) throw error;
+      setTeacherCoursesCount(count || 0);
+    } catch (err: any) {
+      console.error("Error fetching teacher courses count:", err);
+    }
+  };
+
+  const fetchTeacherStats = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Get teacher's course IDs
+      const { data: courses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('teacher_id', user.id);
+
+      if (coursesError) throw coursesError;
+      if (!courses || courses.length === 0) {
+        setTotalStudentsCount(0);
+        setTotalSubmissionsCount(0);
+        setPendingGradingCount(0);
+        setTotalAssignmentsCount(0);
+        return;
+      }
+
+      const courseIds = courses.map(c => c.id);
+
+      // Get total students
+      const { count: studentCount } = await supabase
+        .from('enrollments')
+        .select('*', { count: 'exact', head: true })
+        .in('course_id', courseIds);
+
+      setTotalStudentsCount(studentCount || 0);
+
+      // Get total assignments
+      const { count: assignmentsCount } = await supabase
+        .from('assignments')
+        .select('id', { count: 'exact', head: true })
+        .in('course_id', courseIds);
+
+      setTotalAssignmentsCount(assignmentsCount || 0);
+
+      if (!assignmentsCount || assignmentsCount === 0) {
+        setTotalSubmissionsCount(0);
+        setPendingGradingCount(0);
+        return;
+      }
+
+      const { data: assignmentsForIds } = await supabase.from('assignments').select('id').in('course_id', courseIds);
+      const assignmentIds = (assignmentsForIds || []).map(a => a.id);
+
+      const { count: submissionsCount } = await supabase
+        .from('submissions')
+        .select('id', { count: 'exact', head: true })
+        .in('assignment_id', assignmentIds);
+
+      setTotalSubmissionsCount(submissionsCount || 0);
+
+      if (!submissionsCount || submissionsCount === 0 || assignmentIds.length === 0) {
+        setPendingGradingCount(0);
+        return;
+      }
+
+      // Use a relational query to count grades related to the teacher's assignments
+      const { count: gradedCount } = await supabase
+        .from('grades')
+        .select('id, submissions!inner(assignment_id)', { count: 'exact', head: true })
+        .in('submissions.assignment_id', assignmentIds);
+
+      setPendingGradingCount((submissionsCount || 0) - (gradedCount || 0));
+
+    } catch (err: any) {
+      console.error("Error fetching teacher stats:", err);
+      const isSchemaError = err.message.includes("schema cache") || err.message.includes("could not find the table");
+      const errorMessage = isSchemaError ? "Unable to load data. Please refresh. If the problem persists, contact support." : "Could not load teacher statistics.";
+      toast({ title: "Error", description: errorMessage, variant: "destructive" });
+    }
+  };
+
+  const fetchAllDashboardData = async () => {
+    setLoadingCourses(true);
+    setCoursesError(null);
+    await Promise.all([
+      fetchPendingApprovalsCount(),
+      fetchTeacherCourses(),
+      fetchTeacherCoursesCount(),
+      fetchTeacherStats(),
+    ]);
+    setLoadingCourses(false);
+  };
+
+  useEffect(() => {
+    fetchAllDashboardData();
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -53,18 +243,51 @@ const TeacherDashboard = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/courses')}>
                 My Courses
               </Button>
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/assignments')}>
+                Assignments
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/students')}>
                 Students
               </Button>
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/analytics')}>
                 Analytics
               </Button>
-              <div className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center">
-                <span className="text-sm font-semibold text-primary">JS</span>
-              </div>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/courses')}>
+                Grades
+              </Button>
+              <NotificationCenter />
+              <Button variant="ghost" size="sm" onClick={handleLogout} disabled={isLoggingOut}>
+                {isLoggingOut ? "Logging out..." : "Logout"}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center cursor-pointer hover:border-primary/60 transition-colors !ring-offset-0"
+                    aria-label="Open profile menu"
+                  >
+                    <span className="text-sm font-semibold text-primary">
+                      {isLoadingProfile ? '...' : getInitials(profile?.full_name || '')}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut} className="flex items-center gap-2">
+                    <LogOut className="h-4 w-4" />
+                    {isLoggingOut ? "Logging out..." : "Logout"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -74,13 +297,33 @@ const TeacherDashboard = () => {
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-bold mb-2">Welcome back, Prof. Johnson! 👋</h1>
-            <p className="text-muted-foreground">Here's what's happening with your courses</p>
+            <h1 className="text-4xl font-bold mb-2">
+              Welcome back, {isLoadingProfile ? '...' : (profile?.full_name?.split(' ')[0] || 'User')}! 👋
+            </h1>
+            <p className="text-muted-foreground">Manage your courses and students</p>
           </div>
-          <Button variant="hero" size="lg" className="gap-2">
-            <Plus className="h-5 w-5" />
-            Create New Course
-          </Button>
+        </div>
+
+        {/* Approvals Widget Card */}
+        {loadingApprovals ? (
+          <Skeleton className="h-24" />
+        ) : (
+          <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all cursor-pointer" onClick={() => navigate('/teacher/approvals')}>
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                <UserCheck className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold">{pendingApprovalsCount}</div>
+                <div className="text-sm text-muted-foreground">Pending Approvals</div>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        <div className="space-y-4">
+          <h2 className="text-2xl font-bold">Pending Student Approvals</h2>
+          <PendingApprovalsWidget onApprovalUpdate={fetchPendingApprovalsCount} />
         </div>
 
         {/* Stats Grid */}
@@ -88,22 +331,14 @@ const TeacherDashboard = () => {
           <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
             <div className="flex items-center gap-4">
               <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Users className="h-6 w-6 text-primary" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold">434</div>
-                <div className="text-sm text-muted-foreground">Total Students</div>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
                 <BookOpen className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <div className="text-2xl font-bold">6</div>
+                {loadingCourses ? (
+                  <Skeleton className="h-8 w-10 mb-1" />
+                ) : (
+                  <div className="text-2xl font-bold">{teacherCoursesCount}</div>
+                )}
                 <div className="text-sm text-muted-foreground">Active Courses</div>
               </div>
             </div>
@@ -112,11 +347,15 @@ const TeacherDashboard = () => {
           <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
             <div className="flex items-center gap-4">
               <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Star className="h-6 w-6 text-primary" />
+                <Users className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <div className="text-2xl font-bold">4.8</div>
-                <div className="text-sm text-muted-foreground">Avg Rating</div>
+                {loadingCourses ? (
+                  <Skeleton className="h-8 w-10 mb-1" />
+                ) : (
+                  <div className="text-2xl font-bold">{totalStudentsCount}</div>
+                )}
+                <div className="text-sm text-muted-foreground">Total Students</div>
               </div>
             </div>
           </Card>
@@ -124,102 +363,90 @@ const TeacherDashboard = () => {
           <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
             <div className="flex items-center gap-4">
               <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                <DollarSign className="h-6 w-6 text-primary" />
+                <FileText className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <div className="text-2xl font-bold">$22K</div>
-                <div className="text-sm text-muted-foreground">This Month</div>
+                {loadingCourses ? (
+                  <Skeleton className="h-8 w-10 mb-1" />
+                ) : (
+                  <div className="text-2xl font-bold">{totalSubmissionsCount}</div>
+                )}
+                <div className="text-sm text-muted-foreground">Total Submissions</div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                <BookCopy className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                {loadingCourses ? (
+                  <Skeleton className="h-8 w-10 mb-1" />
+                ) : (
+                  <div className="text-2xl font-bold">{totalAssignmentsCount}</div>
+                )}
+                <div className="text-sm text-muted-foreground">Total Assignments</div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Clock className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                {loadingCourses ? (
+                  <Skeleton className="h-8 w-10 mb-1" />
+                ) : (
+                  <div className="text-2xl font-bold">{pendingGradingCount}</div>
+                )}
+                <div className="text-sm text-muted-foreground">Pending Grading</div>
               </div>
             </div>
           </Card>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* My Courses */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">My Courses</h2>
-              <Button variant="ghost">View All</Button>
+        {/* My Recent Courses */}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-bold">My Recent Courses</h2>
+          {loadingCourses ? (
+            <div className="grid md:grid-cols-2 gap-6">
+              <Skeleton className="h-48" />
+              <Skeleton className="h-48" />
             </div>
-            <div className="space-y-4">
-              {courses.map((course) => (
-                <Card
-                  key={course.id}
-                  className="p-6 bg-card border-border hover:border-primary/40 transition-all"
-                >
-                  <div className="flex gap-4">
-                    <div className="w-32 h-20 rounded-lg overflow-hidden flex-shrink-0">
-                      <img
-                        src={course.thumbnail}
-                        alt={course.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="flex-1 space-y-3">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h3 className="font-semibold text-lg">{course.title}</h3>
-                          <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <Users className="h-4 w-4" />
-                              <span>{course.students} students</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Star className="h-4 w-4 fill-primary text-primary" />
-                              <span>{course.rating}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xl font-bold text-primary">
-                            ${course.revenue.toLocaleString()}
-                          </div>
-                          <div className="text-xs text-muted-foreground">Revenue</div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm">
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Analytics
-                        </Button>
-                        <Button variant="ghost" size="sm">
-                          Edit Course
-                        </Button>
-                      </div>
-                    </div>
+          ) : coursesError ? (
+            <Card className="p-8 text-center">
+              <p className="text-destructive mb-4">{coursesError}</p>
+              <Button onClick={fetchAllDashboardData}>Try Again</Button>
+            </Card>
+          ) : teacherCourses.length === 0 ? (
+            <Card className="p-8 text-center">
+              <p className="text-muted-foreground mb-4">No courses created yet.</p>
+              <Button onClick={() => navigate('/teacher/courses/new')}>Create a Course</Button>
+            </Card>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-6">
+              {teacherCourses.map((course) => (
+                <Card key={course.id} className="p-6 hover:border-primary/40 transition-all flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <h3 className="font-semibold text-lg">{course.title}</h3>
+                    <p className="text-muted-foreground text-sm line-clamp-2">
+                      {course.description || "No description available."}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Created: {new Date(course.created_at).toLocaleDateString()}
+                    </p>
                   </div>
+                  <Button className="mt-4 w-full" onClick={() => navigate(`/teacher/courses/${course.id}`)}>
+                    View Course
+                  </Button>
                 </Card>
               ))}
             </div>
-          </div>
-
-          {/* Recent Activity */}
-          <div className="space-y-4">
-            <h2 className="text-2xl font-bold">Recent Activity</h2>
-            <Card className="p-6 bg-card border-border">
-              <div className="space-y-4">
-                {recentActivity.map((activity) => (
-                  <div key={activity.id} className="flex items-start gap-3 pb-4 border-b border-border last:border-0 last:pb-0">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      {activity.type === "enrollment" && <Users className="h-5 w-5 text-primary" />}
-                      {activity.type === "review" && <Star className="h-5 w-5 text-primary" />}
-                      {activity.type === "question" && <BookOpen className="h-5 w-5 text-primary" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">
-                        {activity.student}
-                        {activity.type === "enrollment" && " enrolled in"}
-                        {activity.type === "review" && " reviewed"}
-                        {activity.type === "question" && " asked a question in"}
-                      </p>
-                      <p className="text-sm text-muted-foreground truncate">{activity.course}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{activity.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </div>
+          )}
         </div>
       </div>
     </div>

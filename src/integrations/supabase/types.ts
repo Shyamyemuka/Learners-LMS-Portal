@@ -41,6 +41,234 @@ export type Database = {
         }
         Relationships: []
       }
+      assignments: {
+        Row: {
+          id: string
+          course_id: string
+          title: string
+          description: string | null
+          due_date: string | null
+          max_points: number
+          created_at: string | null
+          assignment_type: string
+          questions: Json | null
+        }
+        Insert: {
+          id?: string
+          course_id: string
+          title: string
+          description?: string | null
+          due_date?: string | null
+          max_points: number
+          created_at?: string | null
+          assignment_type?: string
+          questions?: Json | null
+        }
+        Update: {
+          id?: string
+          course_id?: string
+          title?: string
+          description?: string | null
+          due_date?: string | null
+          max_points?: number
+          created_at?: string | null
+          assignment_type?: string
+          questions?: Json | null
+        }
+        Relationships: []
+      }
+      course_materials: {
+        Row: {
+          id: string
+          course_id: string
+          title: string
+          file_url: string
+          file_type: string
+          uploaded_at: string | null
+          category: string | null
+          file_key: string | null
+        }
+        Insert: {
+          id?: string
+          course_id: string
+          title: string
+          file_url: string
+          file_type: string
+          uploaded_at?: string | null
+          category?: string | null
+          file_key?: string | null
+        }
+        Update: {
+          id?: string
+          course_id?: string
+          title?: string
+          file_url?: string
+          file_type?: string
+          uploaded_at?: string | null
+          category?: string | null
+          file_key?: string | null
+        }
+        Relationships: []
+      }
+      courses: {
+        Row: {
+          id: string
+          title: string
+          description: string | null
+          teacher_id: string
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          description?: string | null
+          teacher_id: string
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          description?: string | null
+          teacher_id?: string
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      discussion_replies: {
+        Row: {
+          id: string
+          discussion_id: string
+          user_id: string
+          content: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          discussion_id: string
+          user_id: string
+          content: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          discussion_id?: string
+          user_id?: string
+          content: string
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      discussions: {
+        Row: {
+          id: string
+          course_id: string
+          user_id: string
+          title: string
+          content: string
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          course_id: string
+          user_id: string
+          title: string
+          content: string
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          course_id?: string
+          user_id?: string
+          title?: string
+          content: string
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      enrollments: {
+        Row: {
+          id: string
+          course_id: string
+          student_id: string
+          enrolled_at: string | null
+        }
+        Insert: {
+          id?: string
+          course_id: string
+          student_id: string
+          enrolled_at?: string | null
+        }
+        Update: {
+          id?: string
+          course_id?: string
+          student_id?: string
+          enrolled_at?: string | null
+        }
+        Relationships: []
+      }
+      grades: {
+        Row: {
+          id: string
+          submission_id: string
+          points: number
+          feedback: string | null
+          graded_at: string | null
+          graded_by: string
+        }
+        Insert: {
+          id?: string
+          submission_id: string
+          points: number
+          feedback?: string | null
+          graded_at?: string | null
+          graded_by: string
+        }
+        Update: {
+          id?: string
+          submission_id?: string
+          points?: number
+          feedback?: string | null
+          graded_at?: string | null
+          graded_by?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          type: string
+          title: string
+          message: string
+          is_read: boolean
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          type: string
+          title: string
+          message: string
+          is_read?: boolean
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          type?: string
+          title?: string
+          message?: string
+          is_read?: boolean
+          created_at?: string | null
+        }
+        Relationships: []
+      }
       pending_approvals: {
         Row: {
           created_at: string | null
@@ -56,7 +284,7 @@ export type Database = {
           email: string
           expertise?: string | null
           full_name: string
-          id?: string
+          id: string
           requested_role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
@@ -89,18 +317,48 @@ export type Database = {
           full_name: string
           id: string
           is_approved?: boolean | null
-          role?: Database["public"]["Enums"]["app_role"]
+          role: Database["public"]["Enums"]["app_role"]
           updated_at?: string | null
         }
         Update: {
+          id?: string
           created_at?: string | null
           email?: string
           expertise?: string | null
           full_name?: string
-          id?: string
           is_approved?: boolean | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      submissions: {
+        Row: {
+          id: string
+          assignment_id: string
+          student_id: string
+          submission_url: string | null
+          submitted_at: string | null
+          status: string
+          answers: Json | null
+        }
+        Insert: {
+          id?: string
+          assignment_id: string
+          student_id: string
+          submission_url?: string | null
+          submitted_at?: string | null
+          status?: string
+          answers?: Json | null
+        }
+        Update: {
+          id?: string
+          assignment_id?: string
+          student_id?: string
+          submission_url?: string | null
+          submitted_at?: string | null
+          status?: string
+          answers?: Json | null
         }
         Relationships: []
       }
@@ -148,12 +406,55 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_pending_user: {
+        Args: {
+          p_user_id: string
+        }
+        Returns: {
+          success: boolean
+          message: string
+        }
+      }
+      calculate_course_grades: {
+        Args: {
+          p_course_id: string
+        }
+        Returns: {
+          student_id: string
+          student_name: string
+          student_email: string
+          total_points_earned: number
+          total_points_possible: number
+          average_percentage: number
+          graded_count: number
+          pending_count: number
+        }[]
+      }
+      calculate_student_gpa: {
+        Args: {
+          p_student_id: string
+        }
+        Returns: {
+          overall_gpa: number
+          total_courses: number
+          total_graded: number
+        }[]
+      }
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
+          _role: Database["public"]["Enums"]["app_role"]
         }
         Returns: boolean
+      }
+      reject_pending_user: {
+        Args: {
+          p_user_id: string
+        }
+        Returns: {
+          success: boolean
+          message: string
+        }
       }
     }
     Enums: {
@@ -188,10 +489,8 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -289,3 +588,42 @@ export const Constants = {
     },
   },
 } as const
+
+export interface MultipleChoiceQuestion {
+  id: string;
+  type: 'multiple_choice';
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  points: number;
+}
+
+export interface DescriptiveQuestion {
+  id: string;
+  type: 'descriptive';
+  question: string;
+  rubric: string;
+  points: number;
+}
+
+export type Question = MultipleChoiceQuestion | DescriptiveQuestion;
+
+export interface AssignmentQuestions {
+  questions: Question[];
+}
+
+export interface MultipleChoiceAnswer {
+  questionId: string;
+  answer: number;
+}
+
+export interface DescriptiveAnswer {
+  questionId: string;
+  answer: string;
+}
+
+export type Answer = MultipleChoiceAnswer | DescriptiveAnswer;
+
+export interface SubmissionAnswers {
+  answers: Answer[];
+}

@@ -15,3 +15,29 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
   }
 });
+
+// Helper function to call Supabase Edge Functions
+export const callEdgeFunction = async (
+  functionName: string,
+  payload: Record<string, any> = {}
+): Promise<any> => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    throw new Error('No active session found');
+  }
+
+  const response = await fetch(`/functions/v1/${functionName}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Edge Function call failed: ${response.statusText}`);
+  }
+
+  return await response.json();
+};

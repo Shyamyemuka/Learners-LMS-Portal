@@ -27,7 +27,6 @@ const RoleSelect = () => {
         "Course creation tools",
         "Advanced analytics",
         "Student management",
-        "Revenue opportunities",
       ],
       path: "/auth/signup/teacher",
     },
