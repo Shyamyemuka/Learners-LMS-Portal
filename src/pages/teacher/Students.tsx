@@ -197,8 +197,10 @@ const Students = () => {
   const filteredStudents = useMemo(() => {
     return students.filter((student) => {
       const searchMatch =
-        student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        student.email.toLowerCase().includes(searchQuery.toLowerCase());
+        (student.full_name || "")
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
+        (student.email || "").toLowerCase().includes(searchQuery.toLowerCase());
 
       const enrollmentMatch =
         enrollmentFilter === "all" ||
@@ -353,7 +355,7 @@ const Students = () => {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
+                <TableHead className="hidden md:table-cell">Email</TableHead>
                 <TableHead>Approval Status</TableHead>
                 <TableHead>Courses Enrolled</TableHead>
                 <TableHead>Joined Date</TableHead>
@@ -417,7 +419,7 @@ const Students = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
+                  <TableHead className="hidden md:table-cell">Email</TableHead>
                   <TableHead>Approval Status</TableHead>
                   <TableHead>Enrollment Status</TableHead>
                   <TableHead>Courses Enrolled</TableHead>
@@ -438,7 +440,7 @@ const Students = () => {
                         <span className="font-medium">{student.full_name}</span>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <a
                         href={`mailto:${student.email}`}
                         className="flex items-center gap-2 text-muted-foreground hover:text-primary">

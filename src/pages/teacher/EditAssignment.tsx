@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -42,9 +47,13 @@ const EditAssignment = () => {
     due_date: "",
     max_points: "",
   });
-  const [assignmentType, setAssignmentType] = useState<'traditional' | 'quiz'>('traditional');
+  const [assignmentType, setAssignmentType] = useState<"traditional" | "quiz">(
+    "traditional"
+  );
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [assignment, setAssignment] = useState<Database['public']['Tables']['assignments']['Row'] | null>(null);
+  const [assignment, setAssignment] = useState<
+    Database["public"]["Tables"]["assignments"]["Row"] | null
+  >(null);
   const [loading, setLoading] = useState(false);
   const [loadingAssignment, setLoadingAssignment] = useState(true);
   const navigate = useNavigate();
@@ -79,13 +88,16 @@ const EditAssignment = () => {
         description: "Assignment ID is required",
         variant: "destructive",
       });
-      navigate('/teacher/assignments');
+      navigate("/teacher/assignments");
       return;
     }
 
     setLoadingAssignment(true);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -97,9 +109,9 @@ const EditAssignment = () => {
       }
 
       const { data: assignmentData, error: assignmentError } = await supabase
-        .from('assignments')
-        .select('*')
-        .eq('id', assignmentId)
+        .from("assignments")
+        .select("*")
+        .eq("id", assignmentId)
         .single();
 
       if (assignmentError) {
@@ -108,15 +120,15 @@ const EditAssignment = () => {
           description: assignmentError.message,
           variant: "destructive",
         });
-        navigate('/teacher/assignments');
+        navigate("/teacher/assignments");
         return;
       }
 
       // Fetch course to verify ownership
       const { data: courseData, error: courseError } = await supabase
-        .from('courses')
-        .select('teacher_id')
-        .eq('id', assignmentData.course_id)
+        .from("courses")
+        .select("teacher_id")
+        .eq("id", assignmentData.course_id)
         .single();
 
       if (courseError) {
@@ -134,10 +146,12 @@ const EditAssignment = () => {
           description: "You can only edit assignments for your own courses",
           variant: "destructive",
         });
-        navigate('/teacher/courses');
+        navigate("/teacher/courses");
         return;
       }
-      const assignmentType = assignmentData.assignment_type as 'traditional' | 'quiz';
+      const assignmentType = assignmentData.assignment_type as
+        | "traditional"
+        | "quiz";
 
       setAssignment(assignmentData);
 
@@ -153,8 +167,10 @@ const EditAssignment = () => {
       });
 
       setAssignmentType(assignmentType);
-      if (assignmentType === 'quiz' && assignmentData.questions) {
-        const parsedQuestions = (assignmentData.questions as unknown as AssignmentQuestions).questions;
+      if (assignmentType === "quiz" && assignmentData.questions) {
+        const parsedQuestions = (
+          assignmentData.questions as unknown as AssignmentQuestions
+        ).questions;
         setQuestions(parsedQuestions || []);
       }
     } catch (err: any) {
@@ -173,35 +189,54 @@ const EditAssignment = () => {
   }, [assignmentId]);
 
   const handleChange = (field: string, value: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [field]: value,
     }));
   };
 
-  const addQuestion = (type: 'multiple_choice' | 'descriptive') => {
+  const addQuestion = (type: "multiple_choice" | "descriptive") => {
     const newQuestion: Question =
-      type === 'multiple_choice'
-        ? { id: crypto.randomUUID(), type: 'multiple_choice', question: '', options: ['', ''], correctAnswer: 0, points: 10 }
-        : { id: crypto.randomUUID(), type: 'descriptive', question: '', rubric: '', points: 10 };
-    setQuestions(prev => [...prev, newQuestion]);
+      type === "multiple_choice"
+        ? {
+            id: crypto.randomUUID(),
+            type: "multiple_choice",
+            question: "",
+            options: ["", ""],
+            correctAnswer: 0,
+            points: 10,
+          }
+        : {
+            id: crypto.randomUUID(),
+            type: "descriptive",
+            question: "",
+            rubric: "",
+            points: 10,
+          };
+    setQuestions((prev) => [...prev, newQuestion]);
   };
 
   const updateQuestion = (id: string, updates: Partial<Question>) => {
-    setQuestions(prev => prev.map(q => (q.id === id ? { ...q, ...updates } : q)));
+    setQuestions((prev) =>
+      prev.map((q) => (q.id === id ? { ...q, ...updates } : q))
+    );
   };
 
   const deleteQuestion = (id: string) => {
     if (window.confirm("Are you sure you want to delete this question?")) {
-      setQuestions(prev => prev.filter(q => q.id !== id));
+      setQuestions((prev) => prev.filter((q) => q.id !== id));
     }
   };
 
   const addOption = (questionId: string) => {
-    setQuestions(prev =>
-      prev.map(q => {
-        if (q.id === questionId && q.type === 'multiple_choice' && q.options.length < 6) {
-          return { ...q, options: [...q.options, ''] };
+    setQuestions((prev) =>
+      prev.map((q) => {
+        if (
+          q.id === questionId &&
+          q.type === "multiple_choice" &&
+          q.options.length < 6
+        ) {
+          return { ...q, options: [...q.options, ""] };
         }
         return q;
       })
@@ -209,9 +244,13 @@ const EditAssignment = () => {
   };
 
   const removeOption = (questionId: string, optionIndex: number) => {
-    setQuestions(prev =>
-      prev.map(q => {
-        if (q.id === questionId && q.type === 'multiple_choice' && q.options.length > 2) {
+    setQuestions((prev) =>
+      prev.map((q) => {
+        if (
+          q.id === questionId &&
+          q.type === "multiple_choice" &&
+          q.options.length > 2
+        ) {
           const newOptions = q.options.filter((_, i) => i !== optionIndex);
           let newCorrectAnswer = q.correctAnswer;
           if (optionIndex < newCorrectAnswer) {
@@ -226,10 +265,14 @@ const EditAssignment = () => {
     );
   };
 
-  const updateOption = (questionId: string, optionIndex: number, value: string) => {
-    setQuestions(prev =>
-      prev.map(q => {
-        if (q.id === questionId && q.type === 'multiple_choice') {
+  const updateOption = (
+    questionId: string,
+    optionIndex: number,
+    value: string
+  ) => {
+    setQuestions((prev) =>
+      prev.map((q) => {
+        if (q.id === questionId && q.type === "multiple_choice") {
           const newOptions = [...q.options];
           newOptions[optionIndex] = value;
           return { ...q, options: newOptions };
@@ -260,11 +303,20 @@ const EditAssignment = () => {
       return;
     }
 
-    let updatePayload: Database['public']['Tables']['assignments']['Update'] = {};
+    let updatePayload: Database["public"]["Tables"]["assignments"]["Update"] =
+      {};
 
-    if (assignmentType === 'traditional') {
-      if (!formData.max_points || isNaN(parseInt(formData.max_points)) || parseInt(formData.max_points) <= 0) {
-        toast({ title: "Validation Error", description: "Maximum points must be a positive number", variant: "destructive" });
+    if (assignmentType === "traditional") {
+      if (
+        !formData.max_points ||
+        isNaN(parseInt(formData.max_points)) ||
+        parseInt(formData.max_points) <= 0
+      ) {
+        toast({
+          title: "Validation Error",
+          description: "Maximum points must be a positive number",
+          variant: "destructive",
+        });
         return;
       }
       updatePayload = {
@@ -273,27 +325,48 @@ const EditAssignment = () => {
         due_date: formData.due_date || null,
         max_points: parseInt(formData.max_points),
       };
-    } else { // Quiz validation and payload
+    } else {
+      // Quiz validation and payload
       if (questions.length === 0) {
-        toast({ title: "Validation Error", description: "A quiz must have at least one question.", variant: "destructive" });
+        toast({
+          title: "Validation Error",
+          description: "A quiz must have at least one question.",
+          variant: "destructive",
+        });
         return;
       }
       for (const q of questions) {
         if (!q.question.trim()) {
-          toast({ title: "Validation Error", description: `Question text is missing for one or more questions.`, variant: "destructive" });
+          toast({
+            title: "Validation Error",
+            description: `Question text is missing for one or more questions.`,
+            variant: "destructive",
+          });
           return;
         }
         if (q.points <= 0) {
-          toast({ title: "Validation Error", description: `Points must be greater than 0 for all questions.`, variant: "destructive" });
+          toast({
+            title: "Validation Error",
+            description: `Points must be greater than 0 for all questions.`,
+            variant: "destructive",
+          });
           return;
         }
-        if (q.type === 'multiple_choice') {
+        if (q.type === "multiple_choice") {
           if (q.options.length < 2) {
-            toast({ title: "Validation Error", description: `Multiple choice questions must have at least 2 options.`, variant: "destructive" });
+            toast({
+              title: "Validation Error",
+              description: `Multiple choice questions must have at least 2 options.`,
+              variant: "destructive",
+            });
             return;
           }
-          if (q.options.some(opt => !opt.trim())) {
-            toast({ title: "Validation Error", description: `All options for multiple choice questions must have text.`, variant: "destructive" });
+          if (q.options.some((opt) => !opt.trim())) {
+            toast({
+              title: "Validation Error",
+              description: `All options for multiple choice questions must have text.`,
+              variant: "destructive",
+            });
             return;
           }
         }
@@ -301,7 +374,11 @@ const EditAssignment = () => {
 
       const totalPoints = questions.reduce((sum, q) => sum + q.points, 0);
       if (totalPoints <= 0) {
-        toast({ title: "Validation Error", description: "Total points for the quiz must be greater than 0.", variant: "destructive" });
+        toast({
+          title: "Validation Error",
+          description: "Total points for the quiz must be greater than 0.",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -317,9 +394,9 @@ const EditAssignment = () => {
     setLoading(true);
     try {
       const { error: updateError } = await supabase
-        .from('assignments')
+        .from("assignments")
         .update(updatePayload)
-        .eq('id', assignmentId);
+        .eq("id", assignmentId);
 
       if (updateError) {
         toast({
@@ -362,22 +439,41 @@ const EditAssignment = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/dashboard')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/dashboard")}>
                 Dashboard
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/courses')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/courses")}>
                 My Courses
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/assignments')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/assignments")}>
                 Assignments
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/students')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/students")}>
                 Students
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/analytics')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/analytics")}>
                 Analytics
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleLogout} disabled={isLoggingOut}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                disabled={isLoggingOut}>
                 {isLoggingOut ? "Logging out..." : "Logout"}
               </Button>
               <DropdownMenu>
@@ -385,9 +481,10 @@ const EditAssignment = () => {
                   <Button
                     variant="ghost"
                     className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center cursor-pointer hover:border-primary/60 transition-colors !ring-offset-0"
-                    aria-label="Open profile menu"
-                  >
-                    <span className="text-sm font-semibold text-primary">JS</span>
+                    aria-label="Open profile menu">
+                    <span className="text-sm font-semibold text-primary">
+                      JS
+                    </span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -398,7 +495,10 @@ const EditAssignment = () => {
                     Profile
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut} className="flex items-center gap-2">
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="flex items-center gap-2">
                     <LogOut className="h-4 w-4" />
                     {isLoggingOut ? "Logging out..." : "Logout"}
                   </DropdownMenuItem>
@@ -415,7 +515,9 @@ const EditAssignment = () => {
           <div className="text-center mb-8">
             <FileText className="h-12 w-12 text-primary mx-auto mb-4" />
             <h1 className="text-3xl font-bold mb-2">Edit Assignment</h1>
-            <p className="text-muted-foreground">Update the assignment details</p>
+            <p className="text-muted-foreground">
+              Update the assignment details
+            </p>
           </div>
 
           {loadingAssignment ? (
@@ -430,8 +532,12 @@ const EditAssignment = () => {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label>Assignment Type</Label>
-                <Badge variant="secondary" className="capitalize text-base">{assignmentType}</Badge>
-                <p className="text-xs text-muted-foreground">Assignment type cannot be changed after creation.</p>
+                <Badge variant="secondary" className="capitalize text-base">
+                  {assignmentType}
+                </Badge>
+                <p className="text-xs text-muted-foreground">
+                  Assignment type cannot be changed after creation.
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -441,34 +547,44 @@ const EditAssignment = () => {
                   type="text"
                   placeholder="e.g., Week 1 Quiz, Final Project"
                   value={formData.title}
-                  onChange={(e) => handleChange('title', e.target.value)}
+                  onChange={(e) => handleChange("title", e.target.value)}
                   required
                   className="bg-input border-border"
                 />
               </div>
 
-              {assignmentType === 'traditional' ? (
+              {assignmentType === "traditional" ? (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="description">Assignment Description <span className="text-muted-foreground">(optional)</span></Label>
+                    <Label htmlFor="description">
+                      Assignment Description{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </Label>
                     <Textarea
                       id="description"
                       placeholder="Describe the assignment requirements and objectives..."
                       value={formData.description}
-                      onChange={(e) => handleChange('description', e.target.value)}
+                      onChange={(e) =>
+                        handleChange("description", e.target.value)
+                      }
                       className="bg-input border-border min-h-32"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="due_date">Due Date <span className="text-muted-foreground">(optional)</span></Label>
+                    <Label htmlFor="due_date">
+                      Due Date{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </Label>
                     <Input
                       id="due_date"
                       type="datetime-local"
                       value={formData.due_date}
-                      onChange={(e) => handleChange('due_date', e.target.value)}
+                      onChange={(e) => handleChange("due_date", e.target.value)}
                       className="bg-input border-border"
                     />
-                    <p className="text-xs text-muted-foreground">Leave empty for no due date</p>
+                    <p className="text-xs text-muted-foreground">
+                      Leave empty for no due date
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="max_points">Maximum Points</Label>
@@ -479,7 +595,9 @@ const EditAssignment = () => {
                       step="1"
                       placeholder="e.g., 100"
                       value={formData.max_points}
-                      onChange={(e) => handleChange('max_points', e.target.value)}
+                      onChange={(e) =>
+                        handleChange("max_points", e.target.value)
+                      }
                       required
                       className="bg-input border-border"
                     />
@@ -491,29 +609,49 @@ const EditAssignment = () => {
                     <div className="flex justify-between items-center">
                       <h3 className="text-lg font-semibold">Quiz Questions</h3>
                       <div className="flex items-center gap-2">
-                        <Badge variant="secondary">Total Points: {quizTotalPoints}</Badge>
+                        <Badge variant="secondary">
+                          Total Points: {quizTotalPoints}
+                        </Badge>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button size="sm"><Plus className="h-4 w-4 mr-2" />Add Question</Button>
+                            <Button size="sm">
+                              <Plus className="h-4 w-4 mr-2" />
+                              Add Question
+                            </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem onClick={() => addQuestion('multiple_choice')}>Multiple Choice</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => addQuestion('descriptive')}>Descriptive</DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => addQuestion("multiple_choice")}>
+                              Multiple Choice
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => addQuestion("descriptive")}>
+                              Descriptive
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
                     </div>
                     {questions.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-4">No questions yet.</p>
+                      <p className="text-muted-foreground text-center py-4">
+                        No questions yet.
+                      </p>
                     ) : (
-                      <Accordion type="multiple" className="w-full" defaultValue={questions.map(q => q.id)}>
+                      <Accordion
+                        type="multiple"
+                        className="w-full"
+                        defaultValue={questions.map((q) => q.id)}>
                         {questions.map((q, index) => (
                           <AccordionItem key={q.id} value={q.id}>
                             <AccordionTrigger>
                               <div className="flex items-center gap-2">
                                 <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
                                 <span>Question {index + 1}</span>
-                                <Badge variant="outline">{q.type === 'multiple_choice' ? 'MCQ' : 'Descriptive'}</Badge>
+                                <Badge variant="outline">
+                                  {q.type === "multiple_choice"
+                                    ? "MCQ"
+                                    : "Descriptive"}
+                                </Badge>
                                 <Badge variant="outline">{q.points} pts</Badge>
                               </div>
                             </AccordionTrigger>
@@ -521,32 +659,102 @@ const EditAssignment = () => {
                               <div className="space-y-4">
                                 <div className="space-y-2">
                                   <Label>Question Text</Label>
-                                  <Textarea value={q.question} onChange={(e) => updateQuestion(q.id, { question: e.target.value })} />
+                                  <Textarea
+                                    value={q.question}
+                                    onChange={(e) =>
+                                      updateQuestion(q.id, {
+                                        question: e.target.value,
+                                      })
+                                    }
+                                  />
                                 </div>
-                                {q.type === 'multiple_choice' && (
+                                {q.type === "multiple_choice" && (
                                   <div className="space-y-2">
                                     <Label>Options & Correct Answer</Label>
-                                    <RadioGroup value={q.correctAnswer.toString()} onValueChange={(val) => updateQuestion(q.id, { correctAnswer: parseInt(val) })}>
+                                    <RadioGroup
+                                      value={q.correctAnswer.toString()}
+                                      onValueChange={(val) =>
+                                        updateQuestion(q.id, {
+                                          correctAnswer: parseInt(val),
+                                        })
+                                      }>
                                       {q.options.map((opt, optIndex) => (
-                                        <div key={optIndex} className="flex items-center gap-2">
-                                          <RadioGroupItem value={optIndex.toString()} id={`${q.id}-opt-${optIndex}`} />
-                                          <Input value={opt} onChange={(e) => updateOption(q.id, optIndex, e.target.value)} placeholder={`Option ${optIndex + 1}`} />
-                                          <Button variant="ghost" size="icon" onClick={() => removeOption(q.id, optIndex)} disabled={q.options.length <= 2}><Trash2 className="h-4 w-4" /></Button>
+                                        <div
+                                          key={optIndex}
+                                          className="flex items-center gap-2">
+                                          <RadioGroupItem
+                                            value={optIndex.toString()}
+                                            id={`${q.id}-opt-${optIndex}`}
+                                          />
+                                          <Input
+                                            value={opt}
+                                            onChange={(e) =>
+                                              updateOption(
+                                                q.id,
+                                                optIndex,
+                                                e.target.value
+                                              )
+                                            }
+                                            placeholder={`Option ${
+                                              optIndex + 1
+                                            }`}
+                                          />
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() =>
+                                              removeOption(q.id, optIndex)
+                                            }
+                                            disabled={q.options.length <= 2}>
+                                            <Trash2 className="h-4 w-4" />
+                                          </Button>
                                         </div>
                                       ))}
                                     </RadioGroup>
-                                    <Button variant="outline" size="sm" onClick={() => addOption(q.id)} disabled={q.options.length >= 6}><Plus className="h-4 w-4 mr-2" /> Add Option</Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => addOption(q.id)}
+                                      disabled={q.options.length >= 6}>
+                                      <Plus className="h-4 w-4 mr-2" /> Add
+                                      Option
+                                    </Button>
                                   </div>
                                 )}
-                                {q.type === 'descriptive' && (
+                                {q.type === "descriptive" && (
                                   <div className="space-y-2">
                                     <Label>Grading Rubric</Label>
-                                    <Textarea value={q.rubric} onChange={(e) => updateQuestion(q.id, { rubric: e.target.value })} />
+                                    <Textarea
+                                      value={q.rubric}
+                                      onChange={(e) =>
+                                        updateQuestion(q.id, {
+                                          rubric: e.target.value,
+                                        })
+                                      }
+                                    />
                                   </div>
                                 )}
                                 <div className="flex justify-between items-center">
-                                  <div className="space-y-2 w-32"><Label>Points</Label><Input type="number" value={q.points} onChange={(e) => updateQuestion(q.id, { points: parseInt(e.target.value) || 0 })} min="1" /></div>
-                                  <Button variant="destructive" size="sm" onClick={() => deleteQuestion(q.id)}><Trash2 className="h-4 w-4 mr-2" /> Delete Question</Button>
+                                  <div className="space-y-2 w-32">
+                                    <Label>Points</Label>
+                                    <Input
+                                      type="number"
+                                      value={q.points}
+                                      onChange={(e) =>
+                                        updateQuestion(q.id, {
+                                          points: parseInt(e.target.value) || 0,
+                                        })
+                                      }
+                                      min="1"
+                                    />
+                                  </div>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => deleteQuestion(q.id)}>
+                                    <Trash2 className="h-4 w-4 mr-2" /> Delete
+                                    Question
+                                  </Button>
                                 </div>
                               </div>
                             </AccordionContent>
@@ -556,13 +764,32 @@ const EditAssignment = () => {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="due_date">Due Date <span className="text-muted-foreground">(optional)</span></Label>
-                    <Input id="due_date" type="datetime-local" value={formData.due_date} onChange={(e) => handleChange('due_date', e.target.value)} className="bg-input border-border" />
+                    <Label htmlFor="due_date">
+                      Due Date{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </Label>
+                    <Input
+                      id="due_date"
+                      type="datetime-local"
+                      value={formData.due_date}
+                      onChange={(e) => handleChange("due_date", e.target.value)}
+                      className="bg-input border-border"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="max_points">Maximum Points</Label>
-                    <Input id="max_points" type="number" value={quizTotalPoints} readOnly disabled className="bg-muted border-border" />
-                    <p className="text-xs text-muted-foreground">Total points are calculated from the sum of all question points.</p>
+                    <Input
+                      id="max_points"
+                      type="number"
+                      value={quizTotalPoints}
+                      readOnly
+                      disabled
+                      className="bg-muted border-border"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Total points are calculated from the sum of all question
+                      points.
+                    </p>
                   </div>
                 </>
               )}
@@ -572,18 +799,18 @@ const EditAssignment = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate(`/teacher/assignments/${assignmentId}`)}
+                  onClick={() =>
+                    navigate(`/teacher/assignments/${assignmentId}`)
+                  }
                   disabled={loading}
-                  className="flex-1"
-                >
+                  className="flex-1">
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   variant="hero"
                   disabled={loading}
-                  className="flex-1"
-                >
+                  className="flex-1">
                   {loading ? "Updating..." : "Update Assignment"}
                 </Button>
               </div>

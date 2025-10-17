@@ -163,10 +163,6 @@ const Analytics = () => {
         navigate("/student/dashboard"); // Or a generic unauthorized page
         return;
       }
-      if (profile && profile.role !== "teacher") {
-        navigate("/student/dashboard"); // Or a generic unauthorized page
-        return;
-      }
       if (!user) {
         navigate("/auth/login");
         return;
@@ -260,12 +256,11 @@ const Analytics = () => {
 
         const { data: enrollments } = await supabase
           .from("enrollments")
-          .select("student_id, course_id, enrolled_at")
-          .in("course_id", filteredCourseIds);
+          .select("student_id, course_id, enrolled_at");
         const { data: assignments } = await supabase
           .from("assignments")
           .select("id, course_id, max_points")
-          .in("course_id", filteredCourseIds);
+          .in("course_id", courseIds);
         const assignmentIds = assignments?.map((a) => a.id) || [];
         const assignmentMap = new Map(assignments?.map((a) => [a.id, a]) || []);
 
@@ -295,11 +290,20 @@ const Analytics = () => {
         // Overall Stats
         const totalStudents = new Set(enrollments?.map((e) => e.student_id))
           .size;
-        const totalAssignments = assignments?.length || 0;
-        const totalSubmissions = submissions?.length || 0;
+        const totalAssignments =
+          assignments?.filter((a) => courseIds.includes(a.course_id)).length ||
+          0;
+        const totalSubmissions =
+          submissions?.filter((s) =>
+            assignmentMap.get(s.assignment_id)?.course_id
+              ? courseIds.includes(
+                  assignmentMap.get(s.assignment_id)!.course_id
+                )
+              : false
+          ).length || 0;
         const averageGrade =
           gradePercentages.length > 0
-            ? gradePercentages.reduce((sum, p) => sum + p!, 0) /
+            ? gradePercentages.reduce((sum, p) => sum + (p || 0), 0) /
               gradePercentages.length
             : 0;
 
@@ -352,7 +356,7 @@ const Analytics = () => {
 
             const avgGrade =
               courseGradePercentages.length > 0
-                ? courseGradePercentages.reduce((sum, p) => sum! + p!, 0)! /
+                ? courseGradePercentages.reduce((sum, p) => sum + p, 0) /
                   courseGradePercentages.length
                 : 0;
 
@@ -366,7 +370,7 @@ const Analytics = () => {
                 100,
             };
           })
-          .sort((a, b) => b.completion_rate - a.completion_rate);
+          .sort((a, b) => b.average_grade - a.average_grade);
         setCourseAnalytics(courseAnalyticsData);
 
         // Assignment Performance
@@ -388,39 +392,37 @@ const Analytics = () => {
 
         const assignmentPerformanceData: AssignmentPerformance[] = (
           assignmentPerfAssignments || []
-        )
-          .map((assignment) => {
-            const submissionCount =
-              submissions?.filter((s) => s.assignment_id === assignment.id)
-                .length || 0;
-            const assignmentGrades =
-              grades?.filter(
-                (g) =>
-                  submissionMap.get(g.submission_id)?.assignment_id ===
-                  assignment.id
-              ) || [];
-            const avgScore =
-              assignment.max_points > 0 && assignmentGrades.length > 0
-                ? (assignmentGrades.reduce((sum, g) => sum + g.points, 0) /
-                    assignmentGrades.length /
-                    assignment.max_points) *
-                  100
-                : 0;
-            const studentsForCourse = new Set(
-              enrollments
-                ?.filter((e) => e.course_id === assignment.course_id)
-                .map((e) => e.student_id)
-            ).size;
-            return {
-              assignment_id: assignment.id,
-              assignment_title: assignment.title,
-              submission_count: submissionCount,
-              average_score: avgScore,
-              completion_percentage:
-                (submissionCount / (studentsForCourse || 1)) * 100,
-            };
-          })
-          .sort((a, b) => b.average_score - a.average_score);
+        ).map((assignment) => {
+          const submissionCount =
+            submissions?.filter((s) => s.assignment_id === assignment.id)
+              .length || 0;
+          const assignmentGrades =
+            grades?.filter(
+              (g) =>
+                submissionMap.get(g.submission_id)?.assignment_id ===
+                assignment.id
+            ) || [];
+          const avgScore =
+            assignment.max_points > 0 && assignmentGrades.length > 0
+              ? (assignmentGrades.reduce((sum, g) => sum + g.points, 0) /
+                  assignmentGrades.length /
+                  assignment.max_points) *
+                100
+              : 0;
+          const studentsForCourse = new Set(
+            enrollments
+              ?.filter((e) => e.course_id === assignment.course_id)
+              .map((e) => e.student_id)
+          ).size;
+          return {
+            assignment_id: assignment.id,
+            assignment_title: assignment.title,
+            submission_count: submissionCount,
+            average_score: avgScore,
+            completion_percentage:
+              (submissionCount / (studentsForCourse || 1)) * 100,
+          };
+        });
         setAssignmentPerformance(assignmentPerformanceData);
 
         // Grade Distribution
@@ -436,11 +438,9 @@ const Analytics = () => {
             ? grades
             : grades?.filter((g) => {
                 const sub = submissionMap.get(g.submission_id);
-                return (
-                  sub &&
-                  assignmentMap.get(sub.assignment_id)?.course_id ===
-                    courseFilterId
-                );
+                if (!sub) return false;
+                const assignment = assignmentMap.get(sub.assignment_id);
+                return assignment && assignment.course_id === courseFilterId;
               });
 
         gradesForDist?.forEach((grade) => {

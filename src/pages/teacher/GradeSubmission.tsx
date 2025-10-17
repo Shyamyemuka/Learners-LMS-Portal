@@ -8,7 +8,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   GraduationCap,
   ArrowLeft,
@@ -55,7 +60,7 @@ interface SubmissionWithDetails {
   assignment_max_points: number;
   course_title: string;
   course_id: string;
-  assignment_type: 'traditional' | 'quiz';
+  assignment_type: "traditional" | "quiz";
   questions: Question[] | null;
   answers: Answer[] | null;
 }
@@ -72,16 +77,25 @@ const GradeSubmission = () => {
     points: "",
     feedback: "",
   });
-  const [descriptiveGrades, setDescriptiveGrades] = useState<Record<string, number>>({});
+  const [descriptiveGrades, setDescriptiveGrades] = useState<
+    Record<string, number>
+  >({});
   const [autoGradedPoints, setAutoGradedPoints] = useState(0);
-  const [submission, setSubmission] = useState<SubmissionWithDetails | null>(null);
-  const [existingGrade, setExistingGrade] = useState<ExistingGrade | null>(null);
+  const [submission, setSubmission] = useState<SubmissionWithDetails | null>(
+    null
+  );
+  const [existingGrade, setExistingGrade] = useState<ExistingGrade | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { assignmentId, submissionId } = useParams<{ assignmentId: string; submissionId: string }>();
+  const { assignmentId, submissionId } = useParams<{
+    assignmentId: string;
+    submissionId: string;
+  }>();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { profile } = useProfile();
 
@@ -112,7 +126,7 @@ const GradeSubmission = () => {
         description: "Assignment ID and Submission ID are required",
         variant: "destructive",
       });
-      navigate('/teacher/assignments');
+      navigate("/teacher/assignments");
       return;
     }
 
@@ -120,7 +134,10 @@ const GradeSubmission = () => {
     setError(null);
 
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -133,9 +150,9 @@ const GradeSubmission = () => {
 
       // Fetch submission details
       const { data: submissionData, error: submissionError } = await supabase
-        .from('submissions')
-        .select('*')
-        .eq('id', submissionId)
+        .from("submissions")
+        .select("*")
+        .eq("id", submissionId)
         .single();
 
       if (submissionError) {
@@ -144,7 +161,7 @@ const GradeSubmission = () => {
           description: submissionError.message,
           variant: "destructive",
         });
-        navigate('/teacher/assignments');
+        navigate("/teacher/assignments");
         return;
       }
 
@@ -155,15 +172,15 @@ const GradeSubmission = () => {
           description: "Submission does not belong to this assignment",
           variant: "destructive",
         });
-        navigate('/teacher/assignments');
+        navigate("/teacher/assignments");
         return;
       }
 
       // Fetch assignment details
       const { data: assignmentData, error: assignmentError } = await supabase
-        .from('assignments')
-        .select('*')
-        .eq('id', assignmentId)
+        .from("assignments")
+        .select("*")
+        .eq("id", assignmentId)
         .single();
 
       if (assignmentError) {
@@ -178,9 +195,9 @@ const GradeSubmission = () => {
 
       // Fetch course details
       const { data: courseData, error: courseError } = await supabase
-        .from('courses')
-        .select('id, title, teacher_id')
-        .eq('id', assignmentData.course_id)
+        .from("courses")
+        .select("id, title, teacher_id")
+        .eq("id", assignmentData.course_id)
         .single();
 
       if (courseError) {
@@ -200,27 +217,33 @@ const GradeSubmission = () => {
           description: "You can only grade submissions for your own courses",
           variant: "destructive",
         });
-        navigate('/teacher/courses');
+        navigate("/teacher/courses");
         return;
       }
 
-      const assignmentType = assignmentData.assignment_type as 'traditional' | 'quiz';
+      const assignmentType = assignmentData.assignment_type as
+        | "traditional"
+        | "quiz";
       let questions: Question[] | null = null;
       let studentAnswers: Answer[] | null = null;
 
-      if (assignmentType === 'quiz') {
+      if (assignmentType === "quiz") {
         if (assignmentData.questions) {
-          questions = (assignmentData.questions as unknown as AssignmentQuestions).questions;
+          questions = (
+            assignmentData.questions as unknown as AssignmentQuestions
+          ).questions;
         }
         if (submissionData.answers) {
-          studentAnswers = (submissionData.answers as unknown as SubmissionAnswers).answers;
+          studentAnswers = (
+            submissionData.answers as unknown as SubmissionAnswers
+          ).answers;
         }
 
         // Calculate auto-graded points
         let mcqPoints = 0;
-        questions?.forEach(q => {
-          if (q.type === 'multiple_choice') {
-            const answer = studentAnswers?.find(a => a.questionId === q.id);
+        questions?.forEach((q) => {
+          if (q.type === "multiple_choice") {
+            const answer = studentAnswers?.find((a) => a.questionId === q.id);
             if (answer && answer.answer === q.correctAnswer) {
               mcqPoints += q.points;
             }
@@ -231,9 +254,9 @@ const GradeSubmission = () => {
 
       // Fetch student profile
       const { data: studentProfile, error: profileError } = await supabase
-        .from('profiles')
-        .select('full_name, email')
-        .eq('id', submissionData.student_id)
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", submissionData.student_id)
         .single();
 
       if (profileError) {
@@ -268,9 +291,9 @@ const GradeSubmission = () => {
 
       // Check for existing grade
       const { data: gradeData, error: gradeError } = await supabase
-        .from('grades')
-        .select('id, points, feedback, graded_at')
-        .eq('submission_id', submissionId)
+        .from("grades")
+        .select("id, points, feedback, graded_at")
+        .eq("submission_id", submissionId)
         .maybeSingle();
 
       if (gradeError) {
@@ -290,14 +313,17 @@ const GradeSubmission = () => {
           feedback: gradeData.feedback || "",
         });
 
-        if (assignmentType === 'quiz' && questions) {
+        if (assignmentType === "quiz" && questions) {
           const initialDescGrades: Record<string, number> = {};
-          const descriptiveQuestions = questions.filter(q => q.type === 'descriptive');
+          const descriptiveQuestions = questions.filter(
+            (q) => q.type === "descriptive"
+          );
           const manualPoints = gradeData.points - mcqPoints;
           // This is a simplification. A more robust solution would store point breakdown.
           // For now, we can pre-fill if there's only one descriptive question.
           if (descriptiveQuestions.length === 1) {
-            initialDescGrades[descriptiveQuestions[0].id] = manualPoints > 0 ? manualPoints : 0;
+            initialDescGrades[descriptiveQuestions[0].id] =
+              manualPoints > 0 ? manualPoints : 0;
           }
           setDescriptiveGrades(initialDescGrades);
         }
@@ -319,7 +345,7 @@ const GradeSubmission = () => {
   }, [assignmentId, submissionId, navigate, toast]);
 
   const handleChange = (field: string, value: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [field]: value,
     }));
@@ -328,16 +354,19 @@ const GradeSubmission = () => {
   const handleDescriptiveGradeChange = (questionId: string, value: string) => {
     const points = parseInt(value, 10);
     if (!isNaN(points)) {
-      setDescriptiveGrades(prev => ({ ...prev, [questionId]: points }));
-    } else if (value === '') {
-      setDescriptiveGrades(prev => ({ ...prev, [questionId]: 0 }));
+      setDescriptiveGrades((prev) => ({ ...prev, [questionId]: points }));
+    } else if (value === "") {
+      setDescriptiveGrades((prev) => ({ ...prev, [questionId]: 0 }));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (submission?.assignment_type === 'traditional' && !formData.points.trim()) {
+    if (
+      submission?.assignment_type === "traditional" &&
+      !formData.points.trim()
+    ) {
       toast({
         title: "Validation Error",
         description: "Points are required",
@@ -347,14 +376,24 @@ const GradeSubmission = () => {
     }
 
     let totalPoints = 0;
-    if (submission?.assignment_type === 'quiz') {
-      const manualPoints = Object.values(descriptiveGrades).reduce((sum, p) => sum + p, 0);
+    if (submission?.assignment_type === "quiz") {
+      const manualPoints = Object.values(descriptiveGrades).reduce(
+        (sum, p) => sum + p,
+        0
+      );
       totalPoints = autoGradedPoints + manualPoints;
 
       // Validate all descriptive questions are graded
-      const descriptiveQuestions = submission.questions?.filter(q => q.type === 'descriptive') || [];
-      if (Object.keys(descriptiveGrades).length !== descriptiveQuestions.length) {
-        toast({ title: "Validation Error", description: "Please grade all descriptive questions.", variant: "destructive" });
+      const descriptiveQuestions =
+        submission.questions?.filter((q) => q.type === "descriptive") || [];
+      if (
+        Object.keys(descriptiveGrades).length !== descriptiveQuestions.length
+      ) {
+        toast({
+          title: "Validation Error",
+          description: "Please grade all descriptive questions.",
+          variant: "destructive",
+        });
         return;
       }
     } else {
@@ -382,7 +421,10 @@ const GradeSubmission = () => {
 
     setSubmitting(true);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -396,12 +438,12 @@ const GradeSubmission = () => {
       if (existingGrade) {
         // Update existing grade
         const { error: updateError } = await supabase
-          .from('grades')
+          .from("grades")
           .update({
             points: totalPoints,
             feedback: formData.feedback.trim() || null,
           })
-          .eq('id', existingGrade.id);
+          .eq("id", existingGrade.id);
 
         if (updateError) {
           toast({
@@ -419,26 +461,24 @@ const GradeSubmission = () => {
 
         // Create notification for the student
         try {
-          await supabase.from('notifications').insert({
+          await supabase.from("notifications").insert({
             user_id: submission.student_id,
-            type: 'grade',
-            title: 'Grade Updated',
+            type: "grade",
+            title: "Grade Updated",
             message: `Your assignment "${submission.assignment_title}" has been graded. You received ${points}/${submission.assignment_max_points} points.`,
           });
         } catch (notificationError) {
           // Silently handle notification errors - don't block grade update
-          console.warn('Failed to create notification:', notificationError);
+          console.warn("Failed to create notification:", notificationError);
         }
       } else {
         // Insert new grade
-        const { error: insertError } = await supabase
-          .from('grades')
-          .insert({
-            submission_id: submissionId!,
-            points: totalPoints,
-            feedback: formData.feedback.trim() || null,
-            graded_by: user.id,
-          });
+        const { error: insertError } = await supabase.from("grades").insert({
+          submission_id: submissionId!,
+          points: totalPoints,
+          feedback: formData.feedback.trim() || null,
+          graded_by: user.id,
+        });
 
         if (insertError) {
           toast({
@@ -456,15 +496,15 @@ const GradeSubmission = () => {
 
         // Create notification for the student
         try {
-          await supabase.from('notifications').insert({
+          await supabase.from("notifications").insert({
             user_id: submission.student_id,
-            type: 'grade',
-            title: 'Assignment Graded',
+            type: "grade",
+            title: "Assignment Graded",
             message: `Your assignment "${submission.assignment_title}" has been graded. You received ${points}/${submission.assignment_max_points} points.`,
           });
         } catch (notificationError) {
           // Silently handle notification errors - don't block grade submission
-          console.warn('Failed to create notification:', notificationError);
+          console.warn("Failed to create notification:", notificationError);
         }
       }
 
@@ -481,8 +521,11 @@ const GradeSubmission = () => {
   };
 
   const totalQuizPoints = useMemo(() => {
-    if (submission?.assignment_type !== 'quiz') return 0;
-    const manualPoints = Object.values(descriptiveGrades).reduce((sum, p) => sum + p, 0);
+    if (submission?.assignment_type !== "quiz") return 0;
+    const manualPoints = Object.values(descriptiveGrades).reduce(
+      (sum, p) => sum + p,
+      0
+    );
     return autoGradedPoints + manualPoints;
   }, [submission, descriptiveGrades, autoGradedPoints]);
 
@@ -499,22 +542,41 @@ const GradeSubmission = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/dashboard')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/dashboard")}>
                 Dashboard
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/courses')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/courses")}>
                 My Courses
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/assignments')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/assignments")}>
                 Assignments
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/students')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/students")}>
                 Students
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/analytics')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/teacher/analytics")}>
                 Analytics
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleLogout} disabled={isLoggingOut}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                disabled={isLoggingOut}>
                 {isLoggingOut ? "Logging out..." : "Logout"}
               </Button>
               <DropdownMenu>
@@ -522,9 +584,10 @@ const GradeSubmission = () => {
                   <Button
                     variant="ghost"
                     className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center cursor-pointer hover:border-primary/60 transition-colors !ring-offset-0"
-                    aria-label="Open profile menu"
-                  >
-                    <span className="text-sm font-semibold text-primary">{getInitials(profile?.full_name || '')}</span>
+                    aria-label="Open profile menu">
+                    <span className="text-sm font-semibold text-primary">
+                      {getInitials(profile?.full_name || "")}
+                    </span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -535,7 +598,10 @@ const GradeSubmission = () => {
                     Profile
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut} className="flex items-center gap-2">
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="flex items-center gap-2">
                     <LogOut className="h-4 w-4" />
                     {isLoggingOut ? "Logging out..." : "Logout"}
                   </DropdownMenuItem>
@@ -574,7 +640,11 @@ const GradeSubmission = () => {
           <>
             {/* Back Button */}
             <div className="flex items-center gap-4">
-              <Button variant="ghost" onClick={() => navigate(`/teacher/assignments/${assignmentId}`)}>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  navigate(`/teacher/assignments/${assignmentId}`)
+                }>
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to Assignment
               </Button>
@@ -598,18 +668,27 @@ const GradeSubmission = () => {
                   </span>
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold">{submission.student_name}</h3>
+                  <h3 className="text-lg font-semibold">
+                    {submission.student_name}
+                  </h3>
                   <p className="text-sm text-muted-foreground flex items-center gap-2">
                     <UserIcon className="h-4 w-4" />
                     {submission.student_email}
                   </p>
                   <p className="text-sm text-muted-foreground flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    Submitted {submission.submitted_at ? new Date(submission.submitted_at).toLocaleDateString() : 'Unknown'}
+                    Submitted{" "}
+                    {submission.submitted_at
+                      ? new Date(submission.submitted_at).toLocaleDateString()
+                      : "Unknown"}
                   </p>
                 </div>
                 {submission.submission_url && (
-                  <Button variant="outline" onClick={() => window.open(submission.submission_url, '_blank')}>
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      window.open(submission.submission_url, "_blank")
+                    }>
                     <Download className="h-4 w-4 mr-2" />
                     Download Submission
                   </Button>
@@ -627,13 +706,14 @@ const GradeSubmission = () => {
                 </div>
                 {existingGrade && (
                   <Badge variant="default">
-                    Previously Graded: {existingGrade.points}/{submission.assignment_max_points} points
+                    Previously Graded: {existingGrade.points}/
+                    {submission.assignment_max_points} points
                   </Badge>
                 )}
               </div>
             </Card>
 
-            {submission.assignment_type === 'traditional' ? (
+            {submission.assignment_type === "traditional" ? (
               <Card className="p-6">
                 <h2 className="text-xl font-bold mb-6">Grade Submission</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -647,20 +727,50 @@ const GradeSubmission = () => {
                       step="0.01"
                       placeholder={`e.g., ${submission.assignment_max_points}`}
                       value={formData.points}
-                      onChange={(e) => handleChange('points', e.target.value)}
+                      onChange={(e) => handleChange("points", e.target.value)}
                       required
                       className="bg-input border-border"
                     />
-                    <p className="text-sm text-muted-foreground">Out of {submission.assignment_max_points} points</p>
+                    <p className="text-sm text-muted-foreground">
+                      Out of {submission.assignment_max_points} points
+                    </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="feedback">Feedback <span className="text-muted-foreground">(optional)</span></Label>
-                    <Textarea id="feedback" placeholder="Provide feedback to the student..." value={formData.feedback} onChange={(e) => handleChange('feedback', e.target.value)} className="bg-input border-border min-h-32" />
+                    <Label htmlFor="feedback">
+                      Feedback{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </Label>
+                    <Textarea
+                      id="feedback"
+                      placeholder="Provide feedback to the student..."
+                      value={formData.feedback}
+                      onChange={(e) => handleChange("feedback", e.target.value)}
+                      className="bg-input border-border min-h-32"
+                    />
                   </div>
                   <div className="flex gap-4 pt-4">
-                    <Button type="button" variant="outline" onClick={() => navigate(`/teacher/assignments/${assignmentId}`)} disabled={submitting} className="flex-1">Cancel</Button>
-                    <Button type="submit" variant="hero" disabled={submitting} className="flex-1">
-                      {submitting ? (existingGrade ? "Updating..." : "Submitting...") : (existingGrade ? "Update Grade" : "Submit Grade")}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        navigate(`/teacher/assignments/${assignmentId}`)
+                      }
+                      disabled={submitting}
+                      className="flex-1">
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="hero"
+                      disabled={submitting}
+                      className="flex-1">
+                      {submitting
+                        ? existingGrade
+                          ? "Updating..."
+                          : "Submitting..."
+                        : existingGrade
+                        ? "Update Grade"
+                        : "Submit Grade"}
                     </Button>
                   </div>
                 </form>
@@ -674,67 +784,112 @@ const GradeSubmission = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
-                      {submission.questions?.filter(q => q.type === 'multiple_choice').map((q, index) => {
-                        const mcq = q as MultipleChoiceQuestion;
-                        const studentAnswer = submission.answers?.find(a => a.questionId === q.id);
-                        const isCorrect = studentAnswer?.answer === mcq.correctAnswer;
-                        return (
-                          <div key={q.id} className="p-4 border rounded-md">
-                            <p className="font-semibold">{index + 1}. {q.question}</p>
-                            <p className="text-sm text-muted-foreground">Student's answer: {mcq.options[studentAnswer?.answer as number] || 'Not answered'}</p>
-                            <p className={`text-sm font-medium ${isCorrect ? 'text-green-600' : 'text-red-600'}`}>
-                              Correct answer: {mcq.options[mcq.correctAnswer]}
-                            </p>
-                            <Badge variant={isCorrect ? "default" : "destructive"}>
-                              {isCorrect ? `+${q.points} points` : '+0 points'}
-                            </Badge>
-                          </div>
-                        );
-                      })}
+                      {submission.questions
+                        ?.filter((q) => q.type === "multiple_choice")
+                        .map((q, index) => {
+                          const mcq = q as MultipleChoiceQuestion;
+                          const studentAnswer = submission.answers?.find(
+                            (a) => a.questionId === q.id
+                          );
+                          const isCorrect =
+                            studentAnswer?.answer === mcq.correctAnswer;
+                          return (
+                            <div key={q.id} className="p-4 border rounded-md">
+                              <p className="font-semibold">
+                                {index + 1}. {q.question}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                Student's answer:{" "}
+                                {mcq.options[studentAnswer?.answer as number] ||
+                                  "Not answered"}
+                              </p>
+                              <p
+                                className={`text-sm font-medium ${
+                                  isCorrect ? "text-green-600" : "text-red-600"
+                                }`}>
+                                Correct answer: {mcq.options[mcq.correctAnswer]}
+                              </p>
+                              <Badge
+                                variant={isCorrect ? "default" : "destructive"}>
+                                {isCorrect
+                                  ? `+${q.points} points`
+                                  : "+0 points"}
+                              </Badge>
+                            </div>
+                          );
+                        })}
                     </div>
                     <Separator className="my-4" />
-                    <div className="text-right font-bold">Auto-Graded Subtotal: {autoGradedPoints} / {submission.questions?.filter(q => q.type === 'multiple_choice').reduce((sum, q) => sum + q.points, 0)} points</div>
+                    <div className="text-right font-bold">
+                      Auto-Graded Subtotal: {autoGradedPoints} /{" "}
+                      {submission.questions
+                        ?.filter((q) => q.type === "multiple_choice")
+                        .reduce((sum, q) => sum + q.points, 0)}{" "}
+                      points
+                    </div>
                   </CardContent>
                 </Card>
 
                 {/* Manual grading section */}
-                {submission.questions?.some(q => q.type === 'descriptive') && (
+                {submission.questions?.some(
+                  (q) => q.type === "descriptive"
+                ) && (
                   <Card>
                     <CardHeader>
                       <CardTitle>Manual Grading (Descriptive)</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <Accordion type="multiple" className="w-full">
-                        {submission.questions?.filter(q => q.type === 'descriptive').map((q, index) => {
-                          const studentAnswer = submission.answers?.find(a => a.questionId === q.id);
-                          return (
-                            <AccordionItem key={q.id} value={q.id}>
-                              <AccordionTrigger>Question {index + 1}: {q.question}</AccordionTrigger>
-                              <AccordionContent className="space-y-4">
-                                <div className="p-4 bg-muted rounded-md">
-                                  <p className="font-semibold">Student's Answer:</p>
-                                  <p className="text-muted-foreground whitespace-pre-wrap">{studentAnswer?.answer as string || 'Not answered'}</p>
-                                </div>
-                                <div className="p-4 border-l-4 border-primary/50 bg-primary/10 rounded-md">
-                                  <p className="font-semibold">Rubric:</p>
-                                  <p className="text-sm text-muted-foreground">{q.rubric}</p>
-                                </div>
-                                <div className="space-y-2">
-                                  <Label htmlFor={`points-${q.id}`}>Points</Label>
-                                  <Input
-                                    id={`points-${q.id}`}
-                                    type="number"
-                                    min="0"
-                                    max={q.points}
-                                    value={descriptiveGrades[q.id] ?? ''}
-                                    onChange={(e) => handleDescriptiveGradeChange(q.id, e.target.value)}
-                                    placeholder={`0 - ${q.points}`}
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          );
-                        })}
+                        {submission.questions
+                          ?.filter((q) => q.type === "descriptive")
+                          .map((q, index) => {
+                            const studentAnswer = submission.answers?.find(
+                              (a) => a.questionId === q.id
+                            );
+                            return (
+                              <AccordionItem key={q.id} value={q.id}>
+                                <AccordionTrigger>
+                                  Question {index + 1}: {q.question}
+                                </AccordionTrigger>
+                                <AccordionContent className="space-y-4">
+                                  <div className="p-4 bg-muted rounded-md">
+                                    <p className="font-semibold">
+                                      Student's Answer:
+                                    </p>
+                                    <p className="text-muted-foreground whitespace-pre-wrap">
+                                      {(studentAnswer?.answer as string) ||
+                                        "Not answered"}
+                                    </p>
+                                  </div>
+                                  <div className="p-4 border-l-4 border-primary/50 bg-primary/10 rounded-md">
+                                    <p className="font-semibold">Rubric:</p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {q.rubric}
+                                    </p>
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`points-${q.id}`}>
+                                      Points
+                                    </Label>
+                                    <Input
+                                      id={`points-${q.id}`}
+                                      type="number"
+                                      min="0"
+                                      max={q.points}
+                                      value={descriptiveGrades[q.id] ?? ""}
+                                      onChange={(e) =>
+                                        handleDescriptiveGradeChange(
+                                          q.id,
+                                          e.target.value
+                                        )
+                                      }
+                                      placeholder={`0 - ${q.points}`}
+                                    />
+                                  </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            );
+                          })}
                       </Accordion>
                     </CardContent>
                   </Card>
@@ -746,17 +901,57 @@ const GradeSubmission = () => {
                   <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2">
                       <Label>Total Points</Label>
-                      <Input type="number" value={totalQuizPoints} readOnly disabled className="text-2xl font-bold h-12" />
-                      <p className="text-sm text-muted-foreground">Out of {submission.assignment_max_points} points</p>
+                      <Input
+                        type="number"
+                        value={totalQuizPoints}
+                        readOnly
+                        disabled
+                        className="text-2xl font-bold h-12"
+                      />
+                      <p className="text-sm text-muted-foreground">
+                        Out of {submission.assignment_max_points} points
+                      </p>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="feedback">Overall Feedback <span className="text-muted-foreground">(optional)</span></Label>
-                      <Textarea id="feedback" placeholder="Provide overall feedback..." value={formData.feedback} onChange={(e) => handleChange('feedback', e.target.value)} className="bg-input border-border min-h-24" />
+                      <Label htmlFor="feedback">
+                        Overall Feedback{" "}
+                        <span className="text-muted-foreground">
+                          (optional)
+                        </span>
+                      </Label>
+                      <Textarea
+                        id="feedback"
+                        placeholder="Provide overall feedback..."
+                        value={formData.feedback}
+                        onChange={(e) =>
+                          handleChange("feedback", e.target.value)
+                        }
+                        className="bg-input border-border min-h-24"
+                      />
                     </div>
                     <div className="flex gap-4 pt-4">
-                      <Button type="button" variant="outline" onClick={() => navigate(`/teacher/assignments/${assignmentId}`)} disabled={submitting} className="flex-1">Cancel</Button>
-                      <Button type="submit" variant="hero" disabled={submitting} className="flex-1">
-                        {submitting ? (existingGrade ? "Updating..." : "Submitting...") : (existingGrade ? "Update Grade" : "Submit Grade")}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          navigate(`/teacher/assignments/${assignmentId}`)
+                        }
+                        disabled={submitting}
+                        className="flex-1">
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="hero"
+                        disabled={submitting}
+                        className="flex-1">
+                        {submitting
+                          ? existingGrade
+                            ? "Updating..."
+                            : "Submitting..."
+                          : existingGrade
+                          ? "Update Grade"
+                          : "Submit Grade"}
                       </Button>
                     </div>
                   </form>

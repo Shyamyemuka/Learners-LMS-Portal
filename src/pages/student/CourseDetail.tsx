@@ -25,23 +25,30 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Database } from "@/integrations/supabase/types";
 
-type CourseDetail = Database['public']['Tables']['courses']['Row'] & {
+type CourseDetail = Database["public"]["Tables"]["courses"]["Row"] & {
   teacher_profile: { full_name: string } | null;
   enrollment_count: number;
   is_enrolled: boolean;
 };
 
-type AssignmentWithSubmission = Database['public']['Tables']['assignments']['Row'] & {
-  submission_status: string | null;
-  grade_points: number | null;
-};
+type AssignmentWithSubmission =
+  Database["public"]["Tables"]["assignments"]["Row"] & {
+    submission_status: string | null;
+    grade_points: number | null;
+  };
 
 const CourseDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseDetail | null>(null);
-  const [assignments, setAssignments] = useState<AssignmentWithSubmission[]>([]);
-  const [materials, setMaterials] = useState<Database['public']['Tables']['course_materials']['Row'][]>([]);
-  const [discussions, setDiscussions] = useState<Database['public']['Tables']['discussions']['Row'][]>([]);
+  const [assignments, setAssignments] = useState<AssignmentWithSubmission[]>(
+    []
+  );
+  const [materials, setMaterials] = useState<
+    Database["public"]["Tables"]["course_materials"]["Row"][]
+  >([]);
+  const [discussions, setDiscussions] = useState<
+    Database["public"]["Tables"]["discussions"]["Row"][]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [loadingAssignments, setLoadingAssignments] = useState(false);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
@@ -76,45 +83,45 @@ const CourseDetail = () => {
     setLoadingAssignments(true);
     try {
       const { data: assignmentsData, error: assignmentsError } = await supabase
-        .from('assignments')
-        .select('*')
-        .eq('course_id', courseId)
-        .order('due_date', { ascending: true });
+        .from("assignments")
+        .select("*")
+        .eq("course_id", courseId)
+        .order("due_date", { ascending: true });
 
       if (assignmentsError) throw assignmentsError;
 
       // Collect all assignment IDs for batch queries
-      const assignmentIds = assignmentsData?.map(a => a.id) || [];
+      const assignmentIds = assignmentsData?.map((a) => a.id) || [];
 
       // Batch query submissions
       const { data: submissionsData, error: submissionsError } = await supabase
-        .from('submissions')
-        .select('id, assignment_id, status')
-        .in('assignment_id', assignmentIds)
-        .eq('student_id', userId);
+        .from("submissions")
+        .select("id, assignment_id, status")
+        .in("assignment_id", assignmentIds)
+        .eq("student_id", userId);
 
       if (submissionsError) throw submissionsError;
 
       // Create submission map
       const submissionMap = new Map();
-      submissionsData?.forEach(sub => {
+      submissionsData?.forEach((sub) => {
         submissionMap.set(sub.assignment_id, sub);
       });
 
       // Collect submission IDs for grade query
-      const submissionIds = submissionsData?.map(s => s.id) || [];
+      const submissionIds = submissionsData?.map((s) => s.id) || [];
 
       // Batch query grades
       const { data: gradesData, error: gradesError } = await supabase
-        .from('grades')
-        .select('submission_id, points')
-        .in('submission_id', submissionIds);
+        .from("grades")
+        .select("submission_id, points")
+        .in("submission_id", submissionIds);
 
       if (gradesError) throw gradesError;
 
       // Create grade map
       const gradeMap = new Map();
-      gradesData?.forEach(grade => {
+      gradesData?.forEach((grade) => {
         gradeMap.set(grade.submission_id, grade);
       });
 
@@ -147,10 +154,10 @@ const CourseDetail = () => {
     setLoadingMaterials(true);
     try {
       const { data, error: queryError } = await supabase
-        .from('course_materials')
-        .select('*')
-        .eq('course_id', courseId)
-        .order('uploaded_at', { ascending: false });
+        .from("course_materials")
+        .select("*")
+        .eq("course_id", courseId)
+        .order("uploaded_at", { ascending: false });
 
       if (queryError) {
         toast({
@@ -177,10 +184,10 @@ const CourseDetail = () => {
     setLoadingDiscussions(true);
     try {
       const { data, error: queryError } = await supabase
-        .from('discussions')
-        .select('*')
-        .eq('course_id', courseId)
-        .order('created_at', { ascending: false })
+        .from("discussions")
+        .select("*")
+        .eq("course_id", courseId)
+        .order("created_at", { ascending: false })
         .limit(3);
 
       if (queryError) {
@@ -210,7 +217,10 @@ const CourseDetail = () => {
     setLoading(true);
     setError(null);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -224,39 +234,43 @@ const CourseDetail = () => {
 
       // Fetch course with teacher profile
       const { data: courseData, error: courseError } = await supabase
-        .from('courses')
-        .select(`
+        .from("courses")
+        .select(
+          `
           *,
           profiles!courses_teacher_id_fkey (
             full_name
           )
-        `)
-        .eq('id', id)
+        `
+        )
+        .eq("id", id)
         .single();
 
       if (courseError) throw courseError;
 
       // Fetch enrollment count
       const { count: enrollmentCount, error: countError } = await supabase
-        .from('enrollments')
-        .select('id', { count: 'exact', head: true })
-        .eq('course_id', id);
+        .from("enrollments")
+        .select("id", { count: "exact", head: true })
+        .eq("course_id", id);
 
       if (countError) throw countError;
 
       // Check if user is enrolled
       const { data: enrollmentData, error: enrollmentError } = await supabase
-        .from('enrollments')
-        .select('id')
-        .eq('course_id', id)
-        .eq('student_id', user.id)
+        .from("enrollments")
+        .select("id")
+        .eq("course_id", id)
+        .eq("student_id", user.id)
         .maybeSingle();
 
       if (enrollmentError) throw enrollmentError;
 
       const courseDetail: CourseDetail = {
         ...courseData,
-        teacher_profile: courseData.profiles ? { full_name: (courseData.profiles as any).full_name } : null,
+        teacher_profile: courseData.profiles
+          ? { full_name: (courseData.profiles as any).full_name }
+          : null,
         enrollment_count: enrollmentCount || 0,
         is_enrolled: !!enrollmentData,
       };
@@ -286,7 +300,10 @@ const CourseDetail = () => {
 
     setEnrolling(true);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -297,7 +314,7 @@ const CourseDetail = () => {
       }
 
       const { error: insertError } = await supabase
-        .from('enrollments')
+        .from("enrollments")
         .insert({ course_id: id, student_id: user.id });
 
       if (insertError) throw insertError;
@@ -336,26 +353,44 @@ const CourseDetail = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/dashboard')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/dashboard")}>
                 Dashboard
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/my-courses')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/my-courses")}>
                 My Courses
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/courses')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/assignments")}>
+                Assignments
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/courses")}>
                 Browse Courses
               </Button>
               <Button variant="ghost" size="sm">
                 Grades
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleLogout} disabled={isLoggingOut}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                disabled={isLoggingOut}>
                 {isLoggingOut ? "Logging out..." : "Logout"}
               </Button>
               <Button
                 variant="ghost"
                 className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center cursor-pointer hover:border-primary/60 transition-colors !ring-offset-0"
-                aria-label="Open profile menu"
-              >
+                aria-label="Open profile menu">
                 <span className="text-sm font-semibold text-primary">JD</span>
               </Button>
             </div>
@@ -365,7 +400,11 @@ const CourseDetail = () => {
 
       <div className="container mx-auto px-4 py-8">
         {/* Back Button */}
-        <Button variant="ghost" size="sm" onClick={() => navigate('/student/courses')} className="mb-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/student/courses")}
+          className="mb-6">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Courses
         </Button>
@@ -412,18 +451,23 @@ const CourseDetail = () => {
                   <div>
                     <h3 className="font-semibold text-lg mb-2">Instructor</h3>
                     <p className="text-muted-foreground">
-                      {course.teacher_profile?.full_name || "Unknown Instructor"}
+                      {course.teacher_profile?.full_name ||
+                        "Unknown Instructor"}
                     </p>
                   </div>
                   <div>
                     <h3 className="font-semibold text-lg mb-2">Created</h3>
                     <p className="text-muted-foreground">
-                      {course.created_at ? new Date(course.created_at).toLocaleDateString() : "Date not available"}
+                      {course.created_at
+                        ? new Date(course.created_at).toLocaleDateString()
+                        : "Date not available"}
                     </p>
                   </div>
                   <div>
                     <h3 className="font-semibold text-lg mb-2">Enrollments</h3>
-                    <p className="text-muted-foreground">{course.enrollment_count} students</p>
+                    <p className="text-muted-foreground">
+                      {course.enrollment_count} students
+                    </p>
                   </div>
                 </div>
               </Card>
@@ -433,7 +477,9 @@ const CourseDetail = () => {
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-lg">Enrollment Status</h3>
                     {course.is_enrolled ? (
-                      <Badge variant="default" className="flex items-center gap-1">
+                      <Badge
+                        variant="default"
+                        className="flex items-center gap-1">
                         <CheckCircle className="h-4 w-4" />
                         Enrolled
                       </Badge>
@@ -443,15 +489,18 @@ const CourseDetail = () => {
                   </div>
                   <div className="flex gap-4">
                     {course.is_enrolled ? (
-                      <Button variant="default" onClick={() => navigate(`/student/courses/${course.id}`)}>
+                      <Button
+                        variant="default"
+                        onClick={() =>
+                          navigate(`/student/courses/${course.id}`)
+                        }>
                         View Course Content
                       </Button>
                     ) : (
                       <Button
                         variant="hero"
                         onClick={handleEnroll}
-                        disabled={enrolling}
-                      >
+                        disabled={enrolling}>
                         {enrolling ? "Enrolling..." : "Enroll Now"}
                       </Button>
                     )}
@@ -468,9 +517,15 @@ const CourseDetail = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Course Materials</h2>
-                      <p className="text-muted-foreground">Download materials for this course</p>
+                      <p className="text-muted-foreground">
+                        Download materials for this course
+                      </p>
                     </div>
-                    <Button variant="outline" onClick={() => navigate(`/student/courses/${course.id}/materials`)}>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        navigate(`/student/courses/${course.id}/materials`)
+                      }>
                       View All Materials
                     </Button>
                   </div>
@@ -493,9 +548,12 @@ const CourseDetail = () => {
                   {!loadingMaterials && materials.length === 0 && (
                     <Card className="p-12 text-center">
                       <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-xl font-bold mb-2">No materials available</h3>
+                      <h3 className="text-xl font-bold mb-2">
+                        No materials available
+                      </h3>
                       <p className="text-muted-foreground mb-6">
-                        Your instructor hasn't uploaded any materials for this course yet
+                        Your instructor hasn't uploaded any materials for this
+                        course yet
                       </p>
                     </Card>
                   )}
@@ -504,28 +562,40 @@ const CourseDetail = () => {
                   {!loadingMaterials && materials.length > 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {materials.slice(0, 3).map((material) => (
-                        <Card key={material.id} className="p-6 hover:border-primary/40 transition-all">
+                        <Card
+                          key={material.id}
+                          className="p-6 hover:border-primary/40 transition-all">
                           <div className="space-y-4">
                             <div className="flex items-start justify-between">
-                              {material.file_type === 'PDF' ? (
+                              {material.file_type === "PDF" ? (
                                 <FileText className="h-8 w-8 text-red-500" />
                               ) : (
                                 <FileText className="h-8 w-8 text-blue-500" />
                               )}
-                              <Badge variant="secondary">{material.file_type}</Badge>
+                              <Badge variant="secondary">
+                                {material.file_type}
+                              </Badge>
                             </div>
                             <div>
-                              <h3 className="font-semibold text-lg mb-2">{material.title}</h3>
+                              <h3 className="font-semibold text-lg mb-2">
+                                {material.title}
+                              </h3>
                             </div>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                               <Calendar className="h-4 w-4" />
-                              <span>Uploaded {new Date(material.uploaded_at).toLocaleDateString()}</span>
+                              <span>
+                                Uploaded{" "}
+                                {new Date(
+                                  material.uploaded_at
+                                ).toLocaleDateString()}
+                              </span>
                             </div>
                             <Button
                               variant="hero"
-                              onClick={() => window.open(material.file_url, '_blank')}
-                              className="w-full"
-                            >
+                              onClick={() =>
+                                window.open(material.file_url, "_blank")
+                              }
+                              className="w-full">
                               <Download className="h-4 w-4 mr-2" />
                               Download
                             </Button>
@@ -533,10 +603,16 @@ const CourseDetail = () => {
                         </Card>
                       ))}
                       {materials.length > 3 && (
-                        <Card className="p-6 border-dashed border-2 hover:border-primary/40 transition-all cursor-pointer" onClick={() => navigate(`/student/courses/${course.id}/materials`)}>
+                        <Card
+                          className="p-6 border-dashed border-2 hover:border-primary/40 transition-all cursor-pointer"
+                          onClick={() =>
+                            navigate(`/student/courses/${course.id}/materials`)
+                          }>
                           <div className="text-center space-y-2">
                             <FileText className="h-12 w-12 text-muted-foreground mx-auto" />
-                            <p className="text-sm text-muted-foreground">View all {materials.length} materials</p>
+                            <p className="text-sm text-muted-foreground">
+                              View all {materials.length} materials
+                            </p>
                           </div>
                         </Card>
                       )}
@@ -549,9 +625,15 @@ const CourseDetail = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Course Discussions</h2>
-                      <p className="text-muted-foreground">Discuss topics and ask questions about this course</p>
+                      <p className="text-muted-foreground">
+                        Discuss topics and ask questions about this course
+                      </p>
                     </div>
-                    <Button variant="outline" onClick={() => navigate(`/student/courses/${course.id}/discussions`)}>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        navigate(`/student/courses/${course.id}/discussions`)
+                      }>
                       <MessageSquare className="h-4 w-4 mr-2" />
                       View All Discussions
                     </Button>
@@ -575,11 +657,17 @@ const CourseDetail = () => {
                   {!loadingDiscussions && discussions.length === 0 && (
                     <Card className="p-12 text-center">
                       <MessageSquare className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-xl font-bold mb-2">No discussions yet</h3>
+                      <h3 className="text-xl font-bold mb-2">
+                        No discussions yet
+                      </h3>
                       <p className="text-muted-foreground mb-6">
                         Be the first to start a discussion in this course
                       </p>
-                      <Button variant="outline" onClick={() => navigate(`/student/courses/${course.id}/discussions`)}>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          navigate(`/student/courses/${course.id}/discussions`)
+                        }>
                         <MessageSquare className="h-5 w-5 mr-2" />
                         Start Discussion
                       </Button>
@@ -590,27 +678,47 @@ const CourseDetail = () => {
                   {!loadingDiscussions && discussions.length > 0 && (
                     <div className="space-y-4">
                       {discussions.map((discussion) => (
-                        <Card key={discussion.id} className="p-6 hover:border-primary/40 transition-all">
+                        <Card
+                          key={discussion.id}
+                          className="p-6 hover:border-primary/40 transition-all">
                           <div className="space-y-4">
                             <div>
-                              <h3 className="font-semibold text-lg mb-2">{discussion.title}</h3>
+                              <h3 className="font-semibold text-lg mb-2">
+                                {discussion.title}
+                              </h3>
                               <p className="text-muted-foreground text-sm line-clamp-2">
                                 {discussion.content}
                               </p>
                             </div>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                               <Calendar className="h-4 w-4" />
-                              <span>Posted {new Date(discussion.created_at).toLocaleDateString()}</span>
+                              <span>
+                                Posted{" "}
+                                {new Date(
+                                  discussion.created_at
+                                ).toLocaleDateString()}
+                              </span>
                             </div>
                             <div className="flex gap-2">
-                              <Button variant="hero" size="sm" onClick={() => navigate(`/student/courses/${course.id}/discussions`)}>
+                              <Button
+                                variant="hero"
+                                size="sm"
+                                onClick={() =>
+                                  navigate(
+                                    `/student/courses/${course.id}/discussions`
+                                  )
+                                }>
                                 View Discussion
                               </Button>
                             </div>
                           </div>
                         </Card>
                       ))}
-                      <Button variant="outline" onClick={() => navigate(`/student/courses/${course.id}/discussions`)}>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          navigate(`/student/courses/${course.id}/discussions`)
+                        }>
                         View All Discussions
                       </Button>
                     </div>
@@ -620,7 +728,9 @@ const CourseDetail = () => {
                 <Separator />
                 <div className="space-y-4">
                   <h2 className="text-2xl font-bold">Course Assignments</h2>
-                  <p className="text-muted-foreground">View and submit assignments for this course</p>
+                  <p className="text-muted-foreground">
+                    View and submit assignments for this course
+                  </p>
 
                   {/* Loading Assignments */}
                   {loadingAssignments && (
@@ -640,9 +750,12 @@ const CourseDetail = () => {
                   {!loadingAssignments && assignments.length === 0 && (
                     <Card className="p-12 text-center">
                       <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-xl font-bold mb-2">No assignments yet</h3>
+                      <h3 className="text-xl font-bold mb-2">
+                        No assignments yet
+                      </h3>
                       <p className="text-muted-foreground mb-6">
-                        Your instructor hasn't created any assignments for this course yet
+                        Your instructor hasn't created any assignments for this
+                        course yet
                       </p>
                     </Card>
                   )}
@@ -651,10 +764,14 @@ const CourseDetail = () => {
                   {!loadingAssignments && assignments.length > 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {assignments.map((assignment) => (
-                        <Card key={assignment.id} className="p-6 hover:border-primary/40 transition-all">
+                        <Card
+                          key={assignment.id}
+                          className="p-6 hover:border-primary/40 transition-all">
                           <div className="space-y-4">
                             <div>
-                              <h3 className="font-semibold text-lg mb-2">{assignment.title}</h3>
+                              <h3 className="font-semibold text-lg mb-2">
+                                {assignment.title}
+                              </h3>
                               <p className="text-muted-foreground text-sm line-clamp-2">
                                 {assignment.description || "No description"}
                               </p>
@@ -662,7 +779,13 @@ const CourseDetail = () => {
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
                               <div className="flex items-center gap-1">
                                 <Calendar className="h-4 w-4" />
-                                <span>{assignment.due_date ? `Due ${new Date(assignment.due_date).toLocaleDateString()}` : "No due date"}</span>
+                                <span>
+                                  {assignment.due_date
+                                    ? `Due ${new Date(
+                                        assignment.due_date
+                                      ).toLocaleDateString()}`
+                                    : "No due date"}
+                                </span>
                               </div>
                               <div className="flex items-center gap-1">
                                 <FileText className="h-4 w-4" />
@@ -672,23 +795,30 @@ const CourseDetail = () => {
                             <div className="flex items-center justify-between">
                               <Badge
                                 variant={
-                                  assignment.grade_points !== null ? "default" :
-                                  assignment.submission_status === 'submitted' ? "secondary" :
-                                  assignment.due_date && new Date(assignment.due_date) < new Date() ? "destructive" :
-                                  "outline"
-                                }
-                              >
+                                  assignment.grade_points !== null
+                                    ? "default"
+                                    : assignment.submission_status ===
+                                      "submitted"
+                                    ? "secondary"
+                                    : assignment.due_date &&
+                                      new Date(assignment.due_date) < new Date()
+                                    ? "destructive"
+                                    : "outline"
+                                }>
                                 {assignment.grade_points !== null ? (
                                   <>
                                     <CheckCircle className="h-3 w-3 mr-1" />
-                                    Graded ({assignment.grade_points}/{assignment.max_points})
+                                    Graded ({assignment.grade_points}/
+                                    {assignment.max_points})
                                   </>
-                                ) : assignment.submission_status === 'submitted' ? (
+                                ) : assignment.submission_status ===
+                                  "submitted" ? (
                                   <>
                                     <Clock className="h-3 w-3 mr-1" />
                                     Submitted
                                   </>
-                                ) : assignment.due_date && new Date(assignment.due_date) < new Date() ? (
+                                ) : assignment.due_date &&
+                                  new Date(assignment.due_date) < new Date() ? (
                                   <>
                                     <AlertCircle className="h-3 w-3 mr-1" />
                                     Overdue
@@ -698,8 +828,16 @@ const CourseDetail = () => {
                                 )}
                               </Badge>
                               <div className="flex gap-2">
-                                {assignment.submission_status !== 'submitted' ? (
-                                  <Button variant="hero" size="sm" onClick={() => navigate(`/student/assignments/${assignment.id}/submit`)}>
+                                {assignment.submission_status !==
+                                "submitted" ? (
+                                  <Button
+                                    variant="hero"
+                                    size="sm"
+                                    onClick={() =>
+                                      navigate(
+                                        `/student/assignments/${assignment.id}/submit`
+                                      )
+                                    }>
                                     <Upload className="h-4 w-4 mr-2" />
                                     Submit Assignment
                                   </Button>

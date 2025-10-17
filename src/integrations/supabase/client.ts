@@ -26,7 +26,21 @@ export const callEdgeFunction = async (
     throw new Error('No active session found');
   }
 
-  const response = await fetch(`/functions/v1/${functionName}`, {
+  // Decide whether to use absolute SUPABASE_URL or relative path.
+  // Support both Vite-style env var `VITE_USE_ABSOLUTE_SUPABASE_URL` and a generic
+  // runtime global `USE_ABSOLUTE_SUPABASE_URL`. Treat value 'true' (string) as enabled.
+  const useAbsoluteFlag =
+    (typeof process !== 'undefined' && process.env?.USE_ABSOLUTE_SUPABASE_URL === 'true') ||
+    (typeof (globalThis as any)?.USE_ABSOLUTE_SUPABASE_URL !== 'undefined' && (globalThis as any).USE_ABSOLUTE_SUPABASE_URL === true) ||
+    (typeof import.meta !== 'undefined' && (import.meta as any).env && (import.meta as any).env.VITE_USE_ABSOLUTE_SUPABASE_URL === 'true');
+
+  // Normalize parts to avoid accidental double slashes
+  const baseUrl = SUPABASE_URL.replace(/\/+$/, ''); // strip trailing slashes
+  const fnName = functionName.replace(/^\/+/, ''); // strip leading slashes
+
+  const url = useAbsoluteFlag ? `${baseUrl}/functions/v1/${fnName}` : `/functions/v1/${fnName}`;
+
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -36,7 +50,22 @@ export const callEdgeFunction = async (
   });
 
   if (!response.ok) {
-    throw new Error(`Edge Function call failed: ${response.statusText}`);
+    // Try to include response body to aid debugging (JSON or text fallback)
+    let responseBody: string;
+    try {
+      const json = await response.json();
+      responseBody = JSON.stringify(json);
+    } catch (e) {
+      try {
+        responseBody = await response.text();
+      } catch (e2) {
+        responseBody = '<failed to read response body>';
+      }
+    }
+
+    throw new Error(
+      `Edge Function call failed: ${response.status} ${response.statusText} - ${responseBody}`
+    );
   }
 
   return await response.json();

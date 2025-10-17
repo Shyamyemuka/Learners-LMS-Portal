@@ -160,51 +160,68 @@ const StudentAssignments = () => {
       // Collect all assignment IDs for batch queries
       const assignmentIds = assignmentsData?.map((a) => a.id) || [];
 
-      // Batch query submissions
-      const { data: submissionsData, error: submissionsError } = await supabase
-        .from("submissions")
-        .select("id, assignment_id, status, submitted_at")
-        .in("assignment_id", assignmentIds)
-        .eq("student_id", user.id);
-
-      if (submissionsError) {
-        toast({
-          title: "Error",
-          description: submissionsError.message,
-          variant: "destructive",
-        });
-        setError(submissionsError.message);
+      // If there are no assignments, set and return early
+      if (assignmentIds.length === 0) {
+        setAssignments([]);
         return;
       }
 
-      // Create submission map
-      const submissionMap = new Map();
-      submissionsData?.forEach((sub) => {
+      // Batch query submissions (only when we have assignment IDs)
+      let submissionsData: any[] = [];
+      if (assignmentIds.length > 0) {
+        const { data: _submissionsData, error: submissionsError } =
+          await supabase
+            .from("submissions")
+            .select("id, assignment_id, status, submitted_at")
+            .in("assignment_id", assignmentIds)
+            .eq("student_id", user.id);
+
+        if (submissionsError) {
+          toast({
+            title: "Error",
+            description: submissionsError.message,
+            variant: "destructive",
+          });
+          setError(submissionsError.message);
+          return;
+        }
+
+        submissionsData = _submissionsData || [];
+      }
+
+      // Create submission map with types
+      const submissionMap = new Map<string, any>();
+      submissionsData.forEach((sub) => {
         submissionMap.set(sub.assignment_id, sub);
       });
 
       // Collect submission IDs for grade query
-      const submissionIds = submissionsData?.map((s) => s.id) || [];
+      const submissionIds = submissionsData.map((s) => s.id) || [];
 
-      // Batch query grades
-      const { data: gradesData, error: gradesError } = await supabase
-        .from("grades")
-        .select("submission_id, points, feedback")
-        .in("submission_id", submissionIds);
+      // Batch query grades only when submissionIds exist
+      let gradesData: any[] = [];
+      if (submissionIds.length > 0) {
+        const { data: _gradesData, error: gradesError } = await supabase
+          .from("grades")
+          .select("submission_id, points, feedback")
+          .in("submission_id", submissionIds);
 
-      if (gradesError) {
-        toast({
-          title: "Error",
-          description: gradesError.message,
-          variant: "destructive",
-        });
-        setError(gradesError.message);
-        return;
+        if (gradesError) {
+          toast({
+            title: "Error",
+            description: gradesError.message,
+            variant: "destructive",
+          });
+          setError(gradesError.message);
+          return;
+        }
+
+        gradesData = _gradesData || [];
       }
 
-      // Create grade map
-      const gradeMap = new Map();
-      gradesData?.forEach((grade) => {
+      // Create grade map with types
+      const gradeMap = new Map<string, any>();
+      gradesData.forEach((grade) => {
         gradeMap.set(grade.submission_id, grade);
       });
 
@@ -241,6 +258,11 @@ const StudentAssignments = () => {
     }
   };
 
+  // We intentionally do not include fetchAssignments in the dependency array.
+  // fetchAssignments is stable for the lifecycle of this component and
+  // including it would cause unwanted re-runs. Disable the exhaustive-deps
+  // rule for this line to avoid Problems/Warnings in editors.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchAssignments();
   }, []);
@@ -524,7 +546,7 @@ const StudentAssignments = () => {
                               </div>
                             )}
                           </div>
-                          <div className="flex items-center justify-between flex-grow items-end">
+                          <div className="flex justify-between flex-grow items-end">
                             <Badge
                               variant={
                                 assignment.grade_points !== null

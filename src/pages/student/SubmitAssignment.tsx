@@ -42,11 +42,12 @@ import {
 import { useProfile } from "@/hooks/useProfile";
 import { getInitials } from "@/lib/string";
 
-type AssignmentWithCourse = Database['public']['Tables']['assignments']['Row'] & {
-  course_title: string;
-  course_id: string;
-  teacher_name: string;
-};
+type AssignmentWithCourse =
+  Database["public"]["Tables"]["assignments"]["Row"] & {
+    course_title: string;
+    course_id: string;
+    teacher_name: string;
+  };
 
 type ExistingSubmission = {
   id: string;
@@ -60,11 +61,16 @@ type ExistingSubmission = {
 
 const SubmitAssignment = () => {
   const { id: assignmentId } = useParams<{ id: string }>();
-  const [assignment, setAssignment] = useState<AssignmentWithCourse | null>(null);
-  const [assignmentType, setAssignmentType] = useState<'traditional' | 'quiz'>('traditional');
+  const [assignment, setAssignment] = useState<AssignmentWithCourse | null>(
+    null
+  );
+  const [assignmentType, setAssignmentType] = useState<"traditional" | "quiz">(
+    "traditional"
+  );
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Answer[]>([]);
-  const [existingSubmission, setExistingSubmission] = useState<ExistingSubmission | null>(null);
+  const [existingSubmission, setExistingSubmission] =
+    useState<ExistingSubmission | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -109,7 +115,10 @@ const SubmitAssignment = () => {
     setLoading(true);
     setError(null);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -122,9 +131,9 @@ const SubmitAssignment = () => {
       }
 
       const { data: assignmentData, error: assignmentError } = await supabase
-        .from('assignments')
-        .select('*')
-        .eq('id', assignmentId)
+        .from("assignments")
+        .select("*")
+        .eq("id", assignmentId)
         .single();
 
       if (assignmentError) {
@@ -139,9 +148,9 @@ const SubmitAssignment = () => {
       }
 
       const { data: courseData, error: courseError } = await supabase
-        .from('courses')
-        .select('id, title, teacher_id')
-        .eq('id', assignmentData.course_id)
+        .from("courses")
+        .select("id, title, teacher_id")
+        .eq("id", assignmentData.course_id)
         .single();
 
       if (courseError) {
@@ -155,9 +164,9 @@ const SubmitAssignment = () => {
       }
 
       const { data: teacherProfile, error: teacherError } = await supabase
-        .from('profiles')
-        .select('full_name')
-        .eq('id', courseData.teacher_id)
+        .from("profiles")
+        .select("full_name")
+        .eq("id", courseData.teacher_id)
         .single();
 
       if (teacherError) {
@@ -171,10 +180,10 @@ const SubmitAssignment = () => {
       }
 
       const { data: enrollmentData, error: enrollmentError } = await supabase
-        .from('enrollments')
-        .select('id')
-        .eq('course_id', courseData.id)
-        .eq('student_id', user.id)
+        .from("enrollments")
+        .select("id")
+        .eq("course_id", courseData.id)
+        .eq("student_id", user.id)
         .maybeSingle();
 
       if (enrollmentError) {
@@ -190,21 +199,29 @@ const SubmitAssignment = () => {
       if (!enrollmentData) {
         toast({
           title: "Access Denied",
-          description: "You must be enrolled in this course to submit assignments",
+          description:
+            "You must be enrolled in this course to submit assignments",
           variant: "destructive",
         });
         navigate(`/student/courses/${courseData.id}`);
         return;
       }
 
-      const type = assignmentData.assignment_type as 'traditional' | 'quiz';
+      const type = assignmentData.assignment_type as "traditional" | "quiz";
       setAssignmentType(type);
 
-      if (type === 'quiz' && assignmentData.questions) {
-        const parsedQuestions = (assignmentData.questions as unknown as AssignmentQuestions).questions;
+      if (type === "quiz" && assignmentData.questions) {
+        const parsedQuestions = (
+          assignmentData.questions as unknown as AssignmentQuestions
+        ).questions;
         setQuestions(parsedQuestions || []);
         // Initialize answers state
-        setAnswers(parsedQuestions.map(q => ({ questionId: q.id, answer: q.type === 'multiple_choice' ? -1 : '' })));
+        setAnswers(
+          parsedQuestions.map((q) => ({
+            questionId: q.id,
+            answer: q.type === "multiple_choice" ? -1 : "",
+          }))
+        );
       }
 
       const assignmentWithCourse: AssignmentWithCourse = {
@@ -217,13 +234,13 @@ const SubmitAssignment = () => {
       setAssignment(assignmentWithCourse);
 
       const { data: submissionData, error: submissionError } = await supabase
-        .from('submissions')
-        .select('id, submission_url, submitted_at, status, answers')
-        .eq('assignment_id', assignmentId)
-        .eq('student_id', user.id)
+        .from("submissions")
+        .select("id, submission_url, submitted_at, status, answers")
+        .eq("assignment_id", assignmentId)
+        .eq("student_id", user.id)
         .maybeSingle();
 
-      if (submissionError && submissionError.code !== 'PGRST116') {
+      if (submissionError && submissionError.code !== "PGRST116") {
         toast({
           title: "Error",
           description: submissionError.message,
@@ -238,9 +255,9 @@ const SubmitAssignment = () => {
         let grade_feedback: string | null = null;
 
         const { data: gradeData, error: gradeError } = await supabase
-          .from('grades')
-          .select('points, feedback')
-          .eq('submission_id', submissionData.id)
+          .from("grades")
+          .select("points, feedback")
+          .eq("submission_id", submissionData.id)
           .maybeSingle();
 
         if (!gradeError && gradeData) {
@@ -254,8 +271,10 @@ const SubmitAssignment = () => {
           grade_feedback,
         });
 
-        if (type === 'quiz' && submissionData.answers) {
-          const parsedAnswers = (submissionData.answers as unknown as SubmissionAnswers).answers;
+        if (type === "quiz" && submissionData.answers) {
+          const parsedAnswers = (
+            submissionData.answers as unknown as SubmissionAnswers
+          ).answers;
           setAnswers(parsedAnswers);
         }
       }
@@ -272,13 +291,13 @@ const SubmitAssignment = () => {
   };
 
   const updateAnswer = (questionId: string, answer: string | number) => {
-    setAnswers(prev =>
-      prev.map(a => (a.questionId === questionId ? { ...a, answer } : a))
+    setAnswers((prev) =>
+      prev.map((a) => (a.questionId === questionId ? { ...a, answer } : a))
     );
   };
 
   const getAnswerForQuestion = (questionId: string) => {
-    return answers.find(a => a.questionId === questionId)?.answer;
+    return answers.find((a) => a.questionId === questionId)?.answer;
   };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -287,12 +306,12 @@ const SubmitAssignment = () => {
 
     const maxSize = 10 * 1024 * 1024; // 10MB
     const allowedTypes = [
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'text/plain',
-      'application/zip',
-      'application/x-zip-compressed'
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+      "application/zip",
+      "application/x-zip-compressed",
     ];
 
     if (file.size > maxSize) {
@@ -326,14 +345,15 @@ const SubmitAssignment = () => {
       // For now, allow late submissions but show warning
       toast({
         title: "Late Submission",
-        description: "This assignment is past its due date. Late submissions may not be accepted.",
+        description:
+          "This assignment is past its due date. Late submissions may not be accepted.",
         variant: "destructive",
       });
       // If late submissions are not allowed, uncomment the following:
       // return;
     }
 
-    if (assignmentType === 'traditional') {
+    if (assignmentType === "traditional") {
       await handleTraditionalSubmit();
     } else {
       await handleQuizSubmit();
@@ -343,14 +363,18 @@ const SubmitAssignment = () => {
   const handleQuizSubmit = async () => {
     if (!assignment) return;
 
-    const isAllAnswered = answers.every(a => {
-      if (typeof a.answer === 'string') return a.answer.trim() !== '';
-      if (typeof a.answer === 'number') return a.answer !== -1;
+    const isAllAnswered = answers.every((a) => {
+      if (typeof a.answer === "string") return a.answer.trim() !== "";
+      if (typeof a.answer === "number") return a.answer !== -1;
       return false;
     });
 
     if (!isAllAnswered) {
-      toast({ title: "Incomplete Quiz", description: "Please answer all questions before submitting.", variant: "destructive" });
+      toast({
+        title: "Incomplete Quiz",
+        description: "Please answer all questions before submitting.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -360,55 +384,80 @@ const SubmitAssignment = () => {
 
     setUploading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated");
 
-      const submissionPayload: Omit<Database['public']['Tables']['submissions']['Insert'], 'id' | 'submitted_at'> = {
+      const submissionPayload: Omit<
+        Database["public"]["Tables"]["submissions"]["Insert"],
+        "id" | "submitted_at"
+      > = {
         assignment_id: assignmentId!,
         student_id: user.id,
         answers: { answers } as unknown as SubmissionAnswers,
         submission_url: null,
-        status: 'submitted',
+        status: "submitted",
       };
 
-      const { error } = await supabase.from('submissions').upsert(submissionPayload, { onConflict: 'assignment_id,student_id' });
+      const { error } = await supabase
+        .from("submissions")
+        .upsert(submissionPayload, { onConflict: "assignment_id,student_id" });
 
       if (error) throw error;
 
       // Auto-grade MCQs
-      const mcqQuestions = questions.filter(q => q.type === 'multiple_choice') as MultipleChoiceQuestion[];
-      const mcqAnswers = answers.filter(a => mcqQuestions.some(q => q.id === a.questionId));
+      const mcqQuestions = questions.filter(
+        (q) => q.type === "multiple_choice"
+      ) as MultipleChoiceQuestion[];
+      const mcqAnswers = answers.filter((a) =>
+        mcqQuestions.some((q) => q.id === a.questionId)
+      );
       let autoGradedPoints = 0;
       let hasMcq = false;
 
-      mcqAnswers.forEach(ans => {
-        const question = mcqQuestions.find(q => q.id === ans.questionId);
+      mcqAnswers.forEach((ans) => {
+        const question = mcqQuestions.find((q) => q.id === ans.questionId);
         if (question && question.correctAnswer === ans.answer) {
           autoGradedPoints += question.points;
         }
         hasMcq = true;
       });
 
-      const hasDescriptive = questions.some(q => q.type === 'descriptive');
+      const hasDescriptive = questions.some((q) => q.type === "descriptive");
 
       // If only MCQs, the grade can be finalized
       if (hasMcq && !hasDescriptive) {
-        const { data: submission } = await supabase.from('submissions').select('id').eq('assignment_id', assignmentId!).eq('student_id', user.id).single();
+        const { data: submission } = await supabase
+          .from("submissions")
+          .select("id")
+          .eq("assignment_id", assignmentId!)
+          .eq("student_id", user.id)
+          .single();
         if (submission) {
-          await supabase.from('grades').upsert({
-            submission_id: submission.id,
-            points: autoGradedPoints,
-            feedback: 'Automatically graded.',
-            graded_by: user.id, // System/user
-          }, { onConflict: 'submission_id' });
+          await supabase.from("grades").upsert(
+            {
+              submission_id: submission.id,
+              points: autoGradedPoints,
+              feedback: "Automatically graded.",
+              graded_by: user.id, // System/user
+            },
+            { onConflict: "submission_id" }
+          );
         }
       }
 
-      toast({ title: "Quiz Submitted", description: "Your answers have been submitted successfully." });
+      toast({
+        title: "Quiz Submitted",
+        description: "Your answers have been submitted successfully.",
+      });
       navigate("/student/assignments");
-
     } catch (err: any) {
-      toast({ title: "Submission Failed", description: err.message, variant: "destructive" });
+      toast({
+        title: "Submission Failed",
+        description: err.message,
+        variant: "destructive",
+      });
     } finally {
       setUploading(false);
     }
@@ -416,7 +465,11 @@ const SubmitAssignment = () => {
 
   const handleTraditionalSubmit = async () => {
     if (!selectedFile) {
-      toast({ title: "No File Selected", description: "Please select a file to upload", variant: "destructive" });
+      toast({
+        title: "No File Selected",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
       return;
     }
     if (!assignment) return;
@@ -425,7 +478,10 @@ const SubmitAssignment = () => {
     setUploadProgress(0);
 
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Error",
@@ -435,13 +491,15 @@ const SubmitAssignment = () => {
         return;
       }
 
-      const fileName = `${user.id}_${assignmentId}_${Date.now()}_${selectedFile.name}`;
+      const fileName = `${user.id}_${assignmentId}_${Date.now()}_${
+        selectedFile.name
+      }`;
 
       const { error: uploadError } = await supabase.storage
-        .from('assignment-submissions')
+        .from("assignment-submissions")
         .upload(fileName, selectedFile, {
-          cacheControl: '3600',
-          upsert: false
+          cacheControl: "3600",
+          upsert: false,
         });
 
       if (uploadError) {
@@ -453,8 +511,10 @@ const SubmitAssignment = () => {
         return;
       }
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('assignment-submissions')
+      const {
+        data: { publicUrl },
+      } = supabase.storage
+        .from("assignment-submissions")
         .getPublicUrl(fileName);
 
       // Check if submission exists and update or insert accordingly
@@ -462,44 +522,47 @@ const SubmitAssignment = () => {
       if (existingSubmission) {
         // Update existing submission
         const { error } = await supabase
-          .from('submissions')
+          .from("submissions")
           .update({
             submission_url: publicUrl,
-            status: 'submitted',
+            status: "submitted",
             answers: null,
           })
-          .eq('assignment_id', assignmentId)
-          .eq('student_id', user.id);
+          .eq("assignment_id", assignmentId)
+          .eq("student_id", user.id);
         submissionError = error;
 
         // Optionally delete previous file
         if (!error && existingSubmission.submission_url) {
-          const oldFileName = existingSubmission.submission_url.split('/').pop();
+          const oldFileName = existingSubmission.submission_url
+            .split("/")
+            .pop();
           if (oldFileName) {
             await supabase.storage
-              .from('assignment-submissions')
+              .from("assignment-submissions")
               .remove([oldFileName]);
           }
         }
       } else {
         // Insert new submission
-        const { error } = await supabase
-          .from('submissions')
-          .upsert({
+        const { error } = await supabase.from("submissions").upsert(
+          {
             assignment_id: assignmentId,
             student_id: user.id,
             submission_url: publicUrl,
-            status: 'submitted',
+            status: "submitted",
             answers: null,
-          }, {
-            onConflict: 'assignment_id,student_id'
-          });
+          },
+          {
+            onConflict: "assignment_id,student_id",
+          }
+        );
         submissionError = error;
       }
 
       if (submissionError) {
         await supabase.storage
-          .from('assignment-submissions')
+          .from("assignment-submissions")
           .remove([fileName]);
 
         toast({
@@ -545,22 +608,44 @@ const SubmitAssignment = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/dashboard')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/dashboard")}>
                 Dashboard
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/my-courses')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/my-courses")}>
                 My Courses
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/courses')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/assignments")}>
+                Assignments
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/courses")}>
                 Browse Courses
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/student/assignments')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/student/assignments")}>
                 Assignments
               </Button>
               <Button variant="ghost" size="sm">
                 Grades
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleLogout} disabled={isLoggingOut}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                disabled={isLoggingOut}>
                 {isLoggingOut ? "Logging out..." : "Logout"}
               </Button>
               <DropdownMenu>
@@ -568,10 +653,11 @@ const SubmitAssignment = () => {
                   <Button
                     variant="ghost"
                     className="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center cursor-pointer hover:border-primary/60 transition-colors !ring-offset-0"
-                    aria-label="Open profile menu"
-                  >
+                    aria-label="Open profile menu">
                     <span className="text-sm font-semibold text-primary">
-                      {isLoadingProfile ? '...' : getInitials(profile?.full_name || '')}
+                      {isLoadingProfile
+                        ? "..."
+                        : getInitials(profile?.full_name || "")}
                     </span>
                   </Button>
                 </DropdownMenuTrigger>
@@ -583,7 +669,10 @@ const SubmitAssignment = () => {
                     Profile
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut} className="flex items-center gap-2">
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="flex items-center gap-2">
                     <LogOut className="h-4 w-4" />
                     {isLoggingOut ? "Logging out..." : "Logout"}
                   </DropdownMenuItem>
@@ -613,7 +702,9 @@ const SubmitAssignment = () => {
         {/* Error State */}
         {!loading && error && (
           <Card className="p-12 text-center">
-            <h2 className="text-2xl font-bold mb-2">Error Loading Assignment</h2>
+            <h2 className="text-2xl font-bold mb-2">
+              Error Loading Assignment
+            </h2>
             <p className="text-muted-foreground mb-6">{error}</p>
             <Button variant="hero" onClick={fetchAssignmentDetails}>
               Try Again
@@ -625,7 +716,10 @@ const SubmitAssignment = () => {
         {!loading && !error && assignment && (
           <>
             {/* Back Button */}
-            <Button variant="ghost" size="sm" onClick={() => navigate('/student/assignments')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/student/assignments")}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Assignments
             </Button>
@@ -640,19 +734,28 @@ const SubmitAssignment = () => {
                 </div>
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
-                  <span>Due {assignment.due_date ? new Date(assignment.due_date).toLocaleDateString() : "No due date"}</span>
+                  <span>
+                    Due{" "}
+                    {assignment.due_date
+                      ? new Date(assignment.due_date).toLocaleDateString()
+                      : "No due date"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1">
                   <FileText className="h-4 w-4" />
                   <span>{assignment.max_points} points</span>
                 </div>
               </div>
-              <p className="text-muted-foreground">Instructor: {assignment.teacher_name}</p>
+              <p className="text-muted-foreground">
+                Instructor: {assignment.teacher_name}
+              </p>
             </div>
 
             {/* Assignment Description */}
             <Card className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Assignment Description</h2>
+              <h2 className="text-xl font-semibold mb-4">
+                Assignment Description
+              </h2>
               <p className="text-muted-foreground">
                 {assignment.description || "No description provided"}
               </p>
@@ -667,37 +770,65 @@ const SubmitAssignment = () => {
                 </h2>
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
-                    <Badge variant={existingSubmission.grade_points !== null ? "default" : "secondary"}>
-                      {existingSubmission.grade_points !== null ? "Graded" : "Submitted"}
+                    <Badge
+                      variant={
+                        existingSubmission.grade_points !== null
+                          ? "default"
+                          : "secondary"
+                      }>
+                      {existingSubmission.grade_points !== null
+                        ? "Graded"
+                        : "Submitted"}
                     </Badge>
                     <span className="text-sm text-muted-foreground">
-                      Submitted on {existingSubmission.submitted_at ? new Date(existingSubmission.submitted_at).toLocaleDateString() : "Unknown date"}
+                      Submitted on{" "}
+                      {existingSubmission.submitted_at
+                        ? new Date(
+                            existingSubmission.submitted_at
+                          ).toLocaleDateString()
+                        : "Unknown date"}
                     </span>
                   </div>
                   {existingSubmission.grade_points !== null && (
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold">Grade: {existingSubmission.grade_points}/{assignment.max_points} points</span>
+                      <span className="font-semibold">
+                        Grade: {existingSubmission.grade_points}/
+                        {assignment.max_points} points
+                      </span>
                       {existingSubmission.grade_feedback && (
-                        <span className="text-sm text-muted-foreground">({existingSubmission.grade_feedback})</span>
+                        <span className="text-sm text-muted-foreground">
+                          ({existingSubmission.grade_feedback})
+                        </span>
                       )}
                     </div>
                   )}
                   {existingSubmission.submission_url && (
-                    <Button variant="outline" onClick={() => window.open(existingSubmission.submission_url!, '_blank')}>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        window.open(
+                          existingSubmission.submission_url!,
+                          "_blank"
+                        )
+                      }>
                       View Previous Submission
                     </Button>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-4">
-                  {existingSubmission.grade_points === null ? "Submitting again will replace your previous submission." : "This assignment has been graded. Resubmission is not allowed."}
+                  {existingSubmission.grade_points === null
+                    ? "Submitting again will replace your previous submission."
+                    : "This assignment has been graded. Resubmission is not allowed."}
                 </p>
               </Card>
             )}
 
             {/* Conditional Submission UI */}
-            {assignmentType === 'traditional' ? (
+            {assignmentType === "traditional" ? (
               <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">Submit Assignment</h2>
+                <h2 className="text-xl font-semibold mb-4">
+                  Submit Assignment
+                </h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="file">Upload Your Assignment</Label>
@@ -706,12 +837,15 @@ const SubmitAssignment = () => {
                       type="file"
                       accept=".pdf,.doc,.docx,.txt,.zip"
                       onChange={handleFileSelect}
-                      disabled={uploading || existingSubmission?.grade_points !== null}
+                      disabled={
+                        uploading || existingSubmission?.grade_points !== null
+                      }
                       required
                     />
                     {selectedFile && (
                       <p className="text-sm text-muted-foreground">
-                        Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                        Selected: {selectedFile.name} (
+                        {(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground">
@@ -722,14 +856,33 @@ const SubmitAssignment = () => {
                   {uploading && (
                     <div className="space-y-2">
                       <Progress value={uploadProgress} className="w-full" />
-                      <p className="text-sm text-center text-muted-foreground">Uploading...</p>
+                      <p className="text-sm text-center text-muted-foreground">
+                        Uploading...
+                      </p>
                     </div>
                   )}
 
                   <div className="flex gap-4">
-                    <Button type="button" variant="outline" onClick={() => navigate('/student/assignments')} disabled={uploading}>Cancel</Button>
-                    <Button type="submit" variant="hero" disabled={uploading || !selectedFile || existingSubmission?.grade_points !== null}>
-                      {uploading ? "Submitting..." : (existingSubmission ? "Resubmit" : "Submit Assignment")}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => navigate("/student/assignments")}
+                      disabled={uploading}>
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="hero"
+                      disabled={
+                        uploading ||
+                        !selectedFile ||
+                        existingSubmission?.grade_points !== null
+                      }>
+                      {uploading
+                        ? "Submitting..."
+                        : existingSubmission
+                        ? "Resubmit"
+                        : "Submit Assignment"}
                     </Button>
                   </div>
                 </form>
@@ -741,21 +894,31 @@ const SubmitAssignment = () => {
                   {questions.map((q, index) => (
                     <Card key={q.id} className="p-4">
                       <div className="flex justify-between items-start">
-                        <h3 className="font-semibold mb-2">Question {index + 1}</h3>
+                        <h3 className="font-semibold mb-2">
+                          Question {index + 1}
+                        </h3>
                         <Badge variant="outline">{q.points} points</Badge>
                       </div>
                       <p className="mb-4">{q.question}</p>
 
-                      {q.type === 'multiple_choice' ? (
+                      {q.type === "multiple_choice" ? (
                         <RadioGroup
                           value={getAnswerForQuestion(q.id)?.toString()}
-                          onValueChange={(val) => updateAnswer(q.id, parseInt(val))}
-                          disabled={existingSubmission?.grade_points !== null}
-                        >
+                          onValueChange={(val) =>
+                            updateAnswer(q.id, parseInt(val))
+                          }
+                          disabled={existingSubmission?.grade_points !== null}>
                           {q.options.map((opt, optIndex) => (
-                            <div key={optIndex} className="flex items-center space-x-2">
-                              <RadioGroupItem value={optIndex.toString()} id={`${q.id}-opt-${optIndex}`} />
-                              <Label htmlFor={`${q.id}-opt-${optIndex}`}>{opt}</Label>
+                            <div
+                              key={optIndex}
+                              className="flex items-center space-x-2">
+                              <RadioGroupItem
+                                value={optIndex.toString()}
+                                id={`${q.id}-opt-${optIndex}`}
+                              />
+                              <Label htmlFor={`${q.id}-opt-${optIndex}`}>
+                                {opt}
+                              </Label>
                             </div>
                           ))}
                         </RadioGroup>
@@ -768,15 +931,28 @@ const SubmitAssignment = () => {
                             placeholder="Type your answer here..."
                             disabled={existingSubmission?.grade_points !== null}
                           />
-                          <p className="text-sm text-muted-foreground mt-2">Rubric: {q.rubric}</p>
+                          <p className="text-sm text-muted-foreground mt-2">
+                            Rubric: {q.rubric}
+                          </p>
                         </>
                       )}
                     </Card>
                   ))}
 
                   <div className="flex gap-4">
-                    <Button type="button" variant="outline" onClick={() => navigate('/student/assignments')} disabled={uploading}>Cancel</Button>
-                    <Button type="submit" variant="hero" disabled={uploading || existingSubmission?.grade_points !== null}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => navigate("/student/assignments")}
+                      disabled={uploading}>
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="hero"
+                      disabled={
+                        uploading || existingSubmission?.grade_points !== null
+                      }>
                       {uploading ? "Submitting..." : "Submit Quiz"}
                     </Button>
                   </div>

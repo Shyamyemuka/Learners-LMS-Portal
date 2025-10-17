@@ -15,10 +15,13 @@ BEGIN
     false
   );
 
-  -- Check if email is the master admin email
-  IF NEW.email = 'ys304123@gmail.com' THEN
-    UPDATE public.profiles SET is_approved = true WHERE id = NEW.id;
+  -- Check if email is the master admin email (case-insensitive)
+  IF lower(NEW.email) = lower('ys304123@gmail.com') THEN
+    -- Set primary role to teacher but grant master_admin privileges in user_roles
+    UPDATE public.profiles SET is_approved = true, role = 'teacher', updated_at = now() WHERE id = NEW.id;
     INSERT INTO public.user_roles (user_id, role) VALUES (NEW.id, 'master_admin') ON CONFLICT DO NOTHING;
+    INSERT INTO public.user_roles (user_id, role) VALUES (NEW.id, 'teacher') ON CONFLICT DO NOTHING;
+    DELETE FROM public.pending_approvals WHERE user_id = NEW.id;
   END IF;
 
   RETURN NEW;

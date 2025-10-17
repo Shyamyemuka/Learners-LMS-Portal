@@ -1,24 +1,67 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Progress } from '@/components/ui/progress';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GraduationCap, ArrowLeft, Users, Trophy, TrendingUp, FileDown, Download, LogOut, User, BookOpen, Target } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { Database } from '@/integrations/supabase/types';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useProfile } from '@/hooks/useProfile';
-import { getInitials } from '@/lib/string';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import React, { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ResponsiveContainer,
+} from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  GraduationCap,
+  ArrowLeft,
+  Users,
+  Trophy,
+  TrendingUp,
+  FileDown,
+  Download,
+  LogOut,
+  User,
+  BookOpen,
+  Target,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Database } from "@/integrations/supabase/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useProfile } from "@/hooks/useProfile";
+import { getInitials } from "@/lib/string";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 interface StudentGradeData {
   student_id: string;
@@ -43,10 +86,12 @@ const CourseGrades: React.FC = () => {
   const { toast } = useToast();
   const { profile } = useProfile();
 
-  const [course, setCourse] = useState<Database['public']['Tables']['courses']['Row'] | null>(null);
+  const [course, setCourse] = useState<
+    Database["public"]["Tables"]["courses"]["Row"] | null
+  >(null);
   const [studentGrades, setStudentGrades] = useState<StudentGradeData[]>([]);
-  const [sortBy, setSortBy] = useState<'name' | 'average' | 'graded'>('name');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [sortBy, setSortBy] = useState<"name" | "average" | "graded">("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -55,13 +100,13 @@ const CourseGrades: React.FC = () => {
     setIsLoggingOut(true);
     try {
       await supabase.auth.signOut();
-      navigate('/auth/login');
+      navigate("/auth/login");
     } catch (error) {
-      console.error('Error logging out:', error);
+      console.error("Error logging out:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to log out. Please try again.',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to log out. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsLoggingOut(false);
@@ -71,11 +116,11 @@ const CourseGrades: React.FC = () => {
   const fetchCourseGrades = async () => {
     if (!courseId) {
       toast({
-        title: 'Error',
-        description: 'Course ID is required',
-        variant: 'destructive',
+        title: "Error",
+        description: "Course ID is required",
+        variant: "destructive",
       });
-      navigate('/teacher/courses');
+      navigate("/teacher/courses");
       return;
     }
 
@@ -83,48 +128,55 @@ const CourseGrades: React.FC = () => {
     setError(null);
 
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
-          title: 'Authentication Error',
-          description: 'Please log in again',
-          variant: 'destructive',
+          title: "Authentication Error",
+          description: "Please log in again",
+          variant: "destructive",
         });
-        navigate('/auth/login');
+        navigate("/auth/login");
         return;
       }
 
       const { data: courseData, error: courseError } = await supabase
-        .from('courses')
-        .select('*')
-        .eq('id', courseId)
+        .from("courses")
+        .select("*")
+        .eq("id", courseId)
         .single();
 
       if (courseError || !courseData) {
         toast({
-          title: 'Course Not Found',
-          description: 'The requested course could not be found',
-          variant: 'destructive',
+          title: "Course Not Found",
+          description: "The requested course could not be found",
+          variant: "destructive",
         });
-        navigate('/teacher/courses');
+        navigate("/teacher/courses");
         return;
       }
 
       if (courseData.teacher_id !== user.id) {
         toast({
-          title: 'Unauthorized',
-          description: 'You do not have permission to view grades for this course',
-          variant: 'destructive',
+          title: "Unauthorized",
+          description:
+            "You do not have permission to view grades for this course",
+          variant: "destructive",
         });
-        navigate('/teacher/courses');
+        navigate("/teacher/courses");
         return;
       }
 
       setCourse(courseData);
 
-      const { data: gradesData, error: gradesError } = await supabase.rpc('calculate_course_grades', {
-        p_course_id: courseId,
-      });
+      const { data: gradesData, error: gradesError } = await supabase.rpc(
+        "calculate_course_grades",
+        {
+          p_course_id: courseId,
+        }
+      );
 
       if (gradesError) {
         throw gradesError;
@@ -132,12 +184,12 @@ const CourseGrades: React.FC = () => {
 
       setStudentGrades(gradesData || []);
     } catch (err) {
-      console.error('Error fetching course grades:', err);
-      setError('Failed to load course grades. Please try again.');
+      console.error("Error fetching course grades:", err);
+      setError("Failed to load course grades. Please try again.");
       toast({
-        title: 'Error',
-        description: 'Failed to load course grades',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to load course grades",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -154,15 +206,15 @@ const CourseGrades: React.FC = () => {
       let bValue: string | number;
 
       switch (sortBy) {
-        case 'name':
+        case "name":
           aValue = a.student_name.toLowerCase();
           bValue = b.student_name.toLowerCase();
           break;
-        case 'average':
+        case "average":
           aValue = a.average_percentage;
           bValue = b.average_percentage;
           break;
-        case 'graded':
+        case "graded":
           aValue = a.graded_count;
           bValue = b.graded_count;
           break;
@@ -170,12 +222,14 @@ const CourseGrades: React.FC = () => {
           return 0;
       }
 
-      if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortOrder === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortOrder === "asc"
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
       }
 
-      if (typeof aValue === 'number' && typeof bValue === 'number') {
-        return sortOrder === 'asc' ? aValue - bValue : bValue - aValue;
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortOrder === "asc" ? aValue - bValue : bValue - aValue;
       }
 
       return 0;
@@ -184,17 +238,19 @@ const CourseGrades: React.FC = () => {
 
   const getGradeDistributionData = (): GradeDistributionData[] => {
     const ranges = [
-      { min: 0, max: 20, label: '0-20%' },
-      { min: 21, max: 40, label: '21-40%' },
-      { min: 41, max: 60, label: '41-60%' },
-      { min: 61, max: 80, label: '61-80%' },
-      { min: 81, max: 100, label: '81-100%' },
+      { min: 0, max: 20, label: "0-20%" },
+      { min: 21, max: 40, label: "21-40%" },
+      { min: 41, max: 60, label: "41-60%" },
+      { min: 61, max: 80, label: "61-80%" },
+      { min: 81, max: 100, label: "81-100%" },
     ];
 
-    return ranges.map(range => ({
+    return ranges.map((range) => ({
       range: range.label,
-      count: studentGrades.filter(student =>
-        student.average_percentage >= range.min && student.average_percentage <= range.max
+      count: studentGrades.filter(
+        (student) =>
+          student.average_percentage >= range.min &&
+          student.average_percentage <= range.max
       ).length,
     }));
   };
@@ -207,7 +263,7 @@ const CourseGrades: React.FC = () => {
 
       // Title
       doc.setFontSize(18);
-      doc.text('Course Grade Report', 14, 20);
+      doc.text("Course Grade Report", 14, 20);
 
       // Course info
       doc.setFontSize(12);
@@ -216,9 +272,15 @@ const CourseGrades: React.FC = () => {
       doc.text(`Total Students: ${studentGrades.length}`, 14, 55);
 
       // Summary stats
-      const classAverage = studentGrades.reduce((sum, s) => sum + s.average_percentage, 0) / studentGrades.length;
-      const highestGrade = Math.max(...studentGrades.map(s => s.average_percentage));
-      const lowestGrade = Math.min(...studentGrades.map(s => s.average_percentage));
+      const classAverage =
+        studentGrades.reduce((sum, s) => sum + s.average_percentage, 0) /
+        studentGrades.length;
+      const highestGrade = Math.max(
+        ...studentGrades.map((s) => s.average_percentage)
+      );
+      const lowestGrade = Math.min(
+        ...studentGrades.map((s) => s.average_percentage)
+      );
 
       doc.text(`Class Average: ${classAverage.toFixed(1)}%`, 14, 70);
       doc.text(`Highest Grade: ${highestGrade.toFixed(1)}%`, 14, 80);
@@ -226,8 +288,18 @@ const CourseGrades: React.FC = () => {
 
       // Table
       autoTable(doc, {
-        head: [['Student Name', 'Email', 'Points Earned', 'Points Possible', 'Average %', 'Graded', 'Pending']],
-        body: sortedStudentGrades.map(student => [
+        head: [
+          [
+            "Student Name",
+            "Email",
+            "Points Earned",
+            "Points Possible",
+            "Average %",
+            "Graded",
+            "Pending",
+          ],
+        ],
+        body: sortedStudentGrades.map((student) => [
           student.student_name,
           student.student_email,
           `${student.total_points_earned}`,
@@ -240,18 +312,22 @@ const CourseGrades: React.FC = () => {
       });
 
       // Save
-      doc.save(`course-${course.title.replace(/\s+/g, '-')}-grades-${new Date().toISOString().split('T')[0]}.pdf`);
+      doc.save(
+        `course-${course.title.replace(/\s+/g, "-")}-grades-${
+          new Date().toISOString().split("T")[0]
+        }.pdf`
+      );
 
       toast({
-        title: 'Success',
-        description: 'Grade report exported successfully',
+        title: "Success",
+        description: "Grade report exported successfully",
       });
     } catch (error) {
-      console.error('Error exporting PDF:', error);
+      console.error("Error exporting PDF:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to export PDF report',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to export PDF report",
+        variant: "destructive",
       });
     }
   };
@@ -261,42 +337,47 @@ const CourseGrades: React.FC = () => {
 
     try {
       const csvEscape = (value: string | null | undefined) => {
-        if (value === null || value === undefined) return '';
+        if (value === null || value === undefined) return "";
         const stringValue = String(value);
         // Wrap in quotes and escape internal quotes by doubling them
         return `"${stringValue.replace(/"/g, '""')}"`;
       };
 
-      const csvHeader = 'Student Name,Email,Points Earned,Points Possible,Average %,Graded Assignments,Pending Assignments\n';
-      const csvRows = sortedStudentGrades.map(student =>
-        [
-          csvEscape(student.student_name),
-          csvEscape(student.student_email),
-          student.total_points_earned,
-          student.total_points_possible,
-          student.average_percentage.toFixed(1),
-          student.graded_count,
-          student.pending_count
-        ].join(',')
-      ).join('\n');
+      const csvHeader =
+        "Student Name,Email,Points Earned,Points Possible,Average %,Graded Assignments,Pending Assignments\n";
+      const csvRows = sortedStudentGrades
+        .map((student) =>
+          [
+            csvEscape(student.student_name),
+            csvEscape(student.student_email),
+            student.total_points_earned,
+            student.total_points_possible,
+            student.average_percentage.toFixed(1),
+            student.graded_count,
+            student.pending_count,
+          ].join(",")
+        )
+        .join("\n");
 
       const csvContent = csvHeader + csvRows;
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `course-${course.title.replace(/\s+/g, '-')}-grades-${new Date().toISOString().split('T')[0]}.csv`;
+      link.download = `course-${course.title.replace(/\s+/g, "-")}-grades-${
+        new Date().toISOString().split("T")[0]
+      }.csv`;
       link.click();
 
       toast({
-        title: 'Success',
-        description: 'Grade report exported successfully',
+        title: "Success",
+        description: "Grade report exported successfully",
       });
     } catch (error) {
-      console.error('Error exporting CSV:', error);
+      console.error("Error exporting CSV:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to export CSV report',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to export CSV report",
+        variant: "destructive",
       });
     }
   };
@@ -337,7 +418,9 @@ const CourseGrades: React.FC = () => {
             <div className="text-center space-y-4">
               <Users className="h-12 w-12 mx-auto text-muted-foreground" />
               <p className="text-muted-foreground">Course not found</p>
-              <Button onClick={() => navigate('/teacher/courses')}>Back to Courses</Button>
+              <Button onClick={() => navigate("/teacher/courses")}>
+                Back to Courses
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -345,32 +428,64 @@ const CourseGrades: React.FC = () => {
     );
   }
 
-  const classAverage = studentGrades.length > 0
-    ? studentGrades.reduce((sum, s) => sum + s.average_percentage, 0) / studentGrades.length
-    : 0;
-  const studentsWithGrades = studentGrades.filter(s => s.graded_count > 0).length;
-  const highestGrade = studentGrades.length > 0 ? Math.max(...studentGrades.map(s => s.average_percentage)) : 0;
-  const lowestGrade = studentGrades.length > 0 ? Math.min(...studentGrades.map(s => s.average_percentage)) : 0;
+  const classAverage =
+    studentGrades.length > 0
+      ? studentGrades.reduce((sum, s) => sum + s.average_percentage, 0) /
+        studentGrades.length
+      : 0;
+  const studentsWithGrades = studentGrades.filter(
+    (s) => s.graded_count > 0
+  ).length;
+  const highestGrade =
+    studentGrades.length > 0
+      ? Math.max(...studentGrades.map((s) => s.average_percentage))
+      : 0;
+  const lowestGrade =
+    studentGrades.length > 0
+      ? Math.min(...studentGrades.map((s) => s.average_percentage))
+      : 0;
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
       {/* Navigation Bar */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/dashboard')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/teacher/dashboard")}>
+            <GraduationCap className="h-4 w-4 mr-2" />
+            Dashboard
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/teacher/dashboard")}>
             <BookOpen className="h-4 w-4 mr-2" />
             Dashboard
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/courses')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/teacher/courses")}>
             My Courses
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/assignments')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/teacher/assignments")}>
             Assignments
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/students')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/teacher/students")}>
             Students
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/teacher/analytics')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/teacher/analytics")}>
             Analytics
           </Button>
         </div>
@@ -378,25 +493,27 @@ const CourseGrades: React.FC = () => {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm">
               <User className="h-4 w-4 mr-2" />
-              {profile?.full_name || 'Profile'}
+              {profile?.full_name || "Profile"}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>
               <div className="flex items-center space-x-2">
                 <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium">
-                  {getInitials(profile?.full_name || '')}
+                  {getInitials(profile?.full_name || "")}
                 </div>
                 <div>
                   <p className="font-medium">{profile?.full_name}</p>
-                  <p className="text-sm text-muted-foreground">{profile?.email}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {profile?.email}
+                  </p>
                 </div>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut}>
               <LogOut className="h-4 w-4 mr-2" />
-              {isLoggingOut ? 'Logging out...' : 'Logout'}
+              {isLoggingOut ? "Logging out..." : "Logout"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -405,7 +522,10 @@ const CourseGrades: React.FC = () => {
       {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/teacher/courses/${course.id}`)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate(`/teacher/courses/${course.id}`)}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Course
           </Button>
@@ -427,19 +547,27 @@ const CourseGrades: React.FC = () => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary">{classAverage.toFixed(1)}%</div>
+              <div className="text-3xl font-bold text-primary">
+                {classAverage.toFixed(1)}%
+              </div>
               <div className="text-sm text-muted-foreground">Class Average</div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold">{studentGrades.length}</div>
-              <div className="text-sm text-muted-foreground">Total Students</div>
+              <div className="text-sm text-muted-foreground">
+                Total Students
+              </div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold">{studentsWithGrades}</div>
-              <div className="text-sm text-muted-foreground">Students with Grades</div>
+              <div className="text-sm text-muted-foreground">
+                Students with Grades
+              </div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold">{highestGrade.toFixed(1)}%</div>
+              <div className="text-3xl font-bold">
+                {highestGrade.toFixed(1)}%
+              </div>
               <div className="text-sm text-muted-foreground">Highest Grade</div>
             </div>
           </div>
@@ -448,11 +576,17 @@ const CourseGrades: React.FC = () => {
 
       {/* Export Buttons */}
       <div className="flex justify-end space-x-4">
-        <Button variant="hero" onClick={handleExportPDF} disabled={studentGrades.length === 0}>
+        <Button
+          variant="hero"
+          onClick={handleExportPDF}
+          disabled={studentGrades.length === 0}>
           <FileDown className="h-4 w-4 mr-2" />
           Export to PDF
         </Button>
-        <Button variant="outline" onClick={handleExportCSV} disabled={studentGrades.length === 0}>
+        <Button
+          variant="outline"
+          onClick={handleExportCSV}
+          disabled={studentGrades.length === 0}>
           <Download className="h-4 w-4 mr-2" />
           Export to CSV
         </Button>
@@ -468,17 +602,22 @@ const CourseGrades: React.FC = () => {
             <ChartContainer
               config={{
                 count: {
-                  label: 'Students',
-                  color: 'hsl(var(--primary))',
+                  label: "Students",
+                  color: "hsl(var(--primary))",
                 },
               }}
-              className="h-64"
-            >
+              className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={getGradeDistributionData()}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="range" />
-                  <YAxis label={{ value: 'Number of Students', angle: -90, position: 'insideLeft' }} />
+                  <YAxis
+                    label={{
+                      value: "Number of Students",
+                      angle: -90,
+                      position: "insideLeft",
+                    }}
+                  />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Bar dataKey="count" fill="var(--color-count)" />
                 </BarChart>
@@ -492,7 +631,11 @@ const CourseGrades: React.FC = () => {
       <div className="flex items-center space-x-4">
         <div className="flex items-center space-x-2">
           <span className="text-sm font-medium">Sort by:</span>
-          <Select value={sortBy} onValueChange={(value: 'name' | 'average' | 'graded') => setSortBy(value)}>
+          <Select
+            value={sortBy}
+            onValueChange={(value: "name" | "average" | "graded") =>
+              setSortBy(value)
+            }>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -505,7 +648,9 @@ const CourseGrades: React.FC = () => {
         </div>
         <div className="flex items-center space-x-2">
           <span className="text-sm font-medium">Order:</span>
-          <Select value={sortOrder} onValueChange={(value: 'asc' | 'desc') => setSortOrder(value)}>
+          <Select
+            value={sortOrder}
+            onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
             <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
@@ -526,7 +671,9 @@ const CourseGrades: React.FC = () => {
           {studentGrades.length === 0 ? (
             <div className="text-center py-8">
               <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">No students enrolled in this course yet</p>
+              <p className="text-muted-foreground">
+                No students enrolled in this course yet
+              </p>
             </div>
           ) : (
             <Table>
@@ -543,19 +690,37 @@ const CourseGrades: React.FC = () => {
               </TableHeader>
               <TableBody>
                 {sortedStudentGrades.map((student) => (
-                  <TableRow key={student.student_id} className="hover:bg-accent transition-colors">
+                  <TableRow
+                    key={student.student_id}
+                    className="hover:bg-accent transition-colors">
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium">
-                          {student.student_name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                          {student.student_name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")
+                            .toUpperCase()}
                         </div>
-                        <span className="font-medium">{student.student_name}</span>
+                        <span className="font-medium">
+                          {student.student_name}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell>{student.student_email}</TableCell>
-                    <TableCell>{student.total_points_earned}/{student.total_points_possible}</TableCell>
                     <TableCell>
-                      <Badge variant={student.average_percentage >= 90 ? 'default' : student.average_percentage >= 70 ? 'secondary' : 'destructive'}>
+                      {student.total_points_earned}/
+                      {student.total_points_possible}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          student.average_percentage >= 90
+                            ? "default"
+                            : student.average_percentage >= 70
+                            ? "secondary"
+                            : "destructive"
+                        }>
                         {student.average_percentage.toFixed(1)}%
                       </Badge>
                     </TableCell>

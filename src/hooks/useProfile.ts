@@ -4,6 +4,7 @@ import { Tables } from "@/integrations/supabase/types";
 
 export const useProfile = () => {
   const [profile, setProfile] = useState<Tables<'profiles'> | null>(null);
+  const [roles, setRoles] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,6 +21,14 @@ export const useProfile = () => {
             .single();
           if (error) throw error;
           setProfile(data);
+
+          // Fetch user roles from user_roles table
+          const { data: rolesData, error: rolesError } = await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', user.id);
+          if (rolesError) throw rolesError;
+          setRoles(Array.isArray(rolesData) ? rolesData.map((r: any) => r.role) : []);
         }
       } catch (error: any) {
         setError(error.message);
@@ -30,5 +39,5 @@ export const useProfile = () => {
     fetchProfile();
   }, []);
 
-  return { profile, isLoading, error };
+  return { profile, roles, isLoading, error };
 };

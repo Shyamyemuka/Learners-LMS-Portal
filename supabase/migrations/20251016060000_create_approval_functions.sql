@@ -22,11 +22,7 @@ BEGIN
         RETURN json_build_object('success', false, 'message', 'Unauthorized: No authenticated user');
     END IF;
 
-    -- Get caller's role
-    SELECT role INTO v_caller_role FROM public.profiles WHERE id = v_caller_id;
-    IF v_caller_role IS NULL THEN
-        RETURN json_build_object('success', false, 'message', 'Unauthorized: User profile not found');
-    END IF;
+    -- Caller identity is available in v_caller_id; role checks will use public.has_role()
 
     -- Start transaction
     BEGIN
@@ -41,8 +37,8 @@ BEGIN
             RETURN json_build_object('success', false, 'message', 'No pending approval found for this user');
         END IF;
 
-        -- Enforce role-based approval restrictions
-        IF v_requested_role != 'student' AND v_caller_role != 'master_admin' THEN
+        -- Enforce role-based approval restrictions using has_role helper
+        IF v_requested_role != 'student' AND NOT public.has_role(v_caller_id, 'master_admin') THEN
             RETURN json_build_object('success', false, 'message', 'Insufficient permissions: Only master_admin can approve non-student roles');
         END IF;
 
@@ -101,11 +97,7 @@ BEGIN
         RETURN json_build_object('success', false, 'message', 'Unauthorized: No authenticated user');
     END IF;
 
-    -- Get caller's role
-    SELECT role INTO v_caller_role FROM public.profiles WHERE id = v_caller_id;
-    IF v_caller_role IS NULL THEN
-        RETURN json_build_object('success', false, 'message', 'Unauthorized: User profile not found');
-    END IF;
+    -- Caller identity is available in v_caller_id; role checks will use public.has_role()
 
     -- Start transaction
     BEGIN
@@ -121,7 +113,7 @@ BEGIN
         END IF;
 
         -- Enforce role-based approval restrictions (same as approve for consistency)
-        IF v_requested_role != 'student' AND v_caller_role != 'master_admin' THEN
+        IF v_requested_role != 'student' AND NOT public.has_role(v_caller_id, 'master_admin') THEN
             RETURN json_build_object('success', false, 'message', 'Insufficient permissions: Only master_admin can reject non-student roles');
         END IF;
 
@@ -148,9 +140,15 @@ BEGIN
 END;
 $$;
 
--- Create dedicated role for approval functions
-CREATE ROLE api_executor;
-
+-- Create dedicated role for approval functions (idempotent)
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_roles WHERE rolname = 'api_executor'
+    ) THEN
+        CREATE ROLE api_executor;
+    END IF;
+END$$;
 -- Grant execute permissions to the dedicated role
 GRANT EXECUTE ON FUNCTION approve_pending_user(UUID) TO api_executor;
 GRANT EXECUTE ON FUNCTION reject_pending_user(UUID) TO api_executor;
@@ -159,5 +157,5 @@ GRANT EXECUTE ON FUNCTION reject_pending_user(UUID) TO api_executor;
 -- This should be done separately based on your user management strategy
 
 -- Comments for documentation
-COMMENT ON FUNCTION approve_pending_user(UUID, UUID) IS 'Approves a pending user signup, updates their profile, assigns role, logs the action, and removes from pending approvals. Requires SECURITY DEFINER to bypass RLS policies.';
-COMMENT ON FUNCTION reject_pending_user(UUID, UUID) IS 'Rejects a pending user signup, logs the action, removes from pending approvals, and deletes the user account. Requires SECURITY DEFINER to bypass RLS policies.';
+COMMENT ON FUNCTION approve_pending_user(UUID) IS 'Approves a pending user signup, updates their profile, assigns role, logs the action, and removes from pending approvals. Requires SECURITY DEFINER to bypass RLS policies.';
+COMMENT ON FUNCTION reject_pending_user(UUID) IS 'Rejects a pending user signup, logs the action, removes from pending approvals, and deletes the user account. Requires SECURITY DEFINER to bypass RLS policies.';

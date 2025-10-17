@@ -1,29 +1,66 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GraduationCap, ArrowLeft, Upload, FileText, Download, Trash2, Calendar, LogOut, User, File, FileType } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { Database } from '@/integrations/supabase/types';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useProfile } from '@/hooks/useProfile';
-import { getInitials } from '@/lib/string';
+import { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  GraduationCap,
+  ArrowLeft,
+  Upload,
+  FileText,
+  Download,
+  Trash2,
+  Calendar,
+  LogOut,
+  User,
+  File,
+  FileType,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Database } from "@/integrations/supabase/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useProfile } from "@/hooks/useProfile";
+import { getInitials } from "@/lib/string";
 
 const CourseMaterials = () => {
-  const [course, setCourse] = useState<Database['public']['Tables']['courses']['Row'] | null>(null);
-  const [materials, setMaterials] = useState<Database['public']['Tables']['course_materials']['Row'][]>([]);
+  const [course, setCourse] = useState<
+    Database["public"]["Tables"]["courses"]["Row"] | null
+  >(null);
+  const [materials, setMaterials] = useState<
+    Database["public"]["Tables"]["course_materials"]["Row"][]
+  >([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [materialTitle, setMaterialTitle] = useState('');
-  const [materialCategory, setMaterialCategory] = useState('');
-  const [selectedFileType, setSelectedFileType] = useState<string | 'all'>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [materialTitle, setMaterialTitle] = useState("");
+  const [materialCategory, setMaterialCategory] = useState("");
+  const [selectedFileType, setSelectedFileType] = useState<string | "all">(
+    "all"
+  );
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +106,7 @@ const CourseMaterials = () => {
         description: "Course ID is missing.",
         variant: "destructive",
       });
-      navigate('/teacher/courses');
+      navigate("/teacher/courses");
       return;
     }
 
@@ -77,21 +114,24 @@ const CourseMaterials = () => {
     setError(null);
 
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Authentication Error",
           description: "Please log in to continue.",
           variant: "destructive",
         });
-        navigate('/auth/login');
+        navigate("/auth/login");
         return;
       }
 
       const { data: courseData, error: courseError } = await supabase
-        .from('courses')
-        .select('*')
-        .eq('id', courseId)
+        .from("courses")
+        .select("*")
+        .eq("id", courseId)
         .single();
 
       if (courseError || !courseData) {
@@ -100,7 +140,7 @@ const CourseMaterials = () => {
           description: "The requested course could not be found.",
           variant: "destructive",
         });
-        navigate('/teacher/courses');
+        navigate("/teacher/courses");
         return;
       }
 
@@ -110,17 +150,17 @@ const CourseMaterials = () => {
           description: "You do not have permission to view this course.",
           variant: "destructive",
         });
-        navigate('/teacher/courses');
+        navigate("/teacher/courses");
         return;
       }
 
       setCourse(courseData);
 
       const { data: materialsData, error: materialsError } = await supabase
-        .from('course_materials')
-        .select('*')
-        .eq('course_id', courseId)
-        .order('uploaded_at', { ascending: false });
+        .from("course_materials")
+        .select("*")
+        .eq("course_id", courseId)
+        .order("uploaded_at", { ascending: false });
 
       if (materialsError) {
         toast({
@@ -163,15 +203,34 @@ const CourseMaterials = () => {
     }
 
     // Validate file type
-    const allowedTypes = ['application/pdf', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'application/zip'];
-    const allowedExtensions = ['.pdf', '.ppt', '.pptx', '.doc', '.docx', '.txt', '.zip'];
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+      "application/zip",
+    ];
+    const allowedExtensions = [
+      ".pdf",
+      ".ppt",
+      ".pptx",
+      ".doc",
+      ".docx",
+      ".txt",
+      ".zip",
+    ];
 
-    const isValidType = allowedTypes.includes(file.type) || allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+    const isValidType =
+      allowedTypes.includes(file.type) ||
+      allowedExtensions.some((ext) => file.name.toLowerCase().endsWith(ext));
 
     if (!isValidType) {
       toast({
         title: "Invalid File Type",
-        description: "Please select a valid file type: PDF, PPT, PPTX, DOC, DOCX, TXT, or ZIP.",
+        description:
+          "Please select a valid file type: PDF, PPT, PPTX, DOC, DOCX, TXT, or ZIP.",
         variant: "destructive",
       });
       return;
@@ -198,7 +257,10 @@ const CourseMaterials = () => {
     setUploading(true);
 
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         toast({
           title: "Authentication Error",
@@ -208,13 +270,18 @@ const CourseMaterials = () => {
         return;
       }
 
-      const categorySlug = (materialCategory || 'uncategorized').trim().toLowerCase().replace(/\s+/g, '-');
-      const fileName = `${user.id}_${courseId}_${Date.now()}_${selectedFile.name}`;
+      const categorySlug = (materialCategory || "uncategorized")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-");
+      const fileName = `${user.id}_${courseId}_${Date.now()}_${
+        selectedFile.name
+      }`;
       const key = `${courseId}/${categorySlug}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
-        .from('course-materials')
-        .upload(key, selectedFile, { cacheControl: '3600', upsert: false });
+        .from("course-materials")
+        .upload(key, selectedFile, { cacheControl: "3600", upsert: false });
 
       if (uploadError) {
         toast({
@@ -225,25 +292,42 @@ const CourseMaterials = () => {
         return;
       }
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('course-materials')
-        .getPublicUrl(key);
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("course-materials").getPublicUrl(key);
 
-      let fileType = 'OTHER';
-      if (selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf')) {
-        fileType = 'PDF';
-      } else if (selectedFile.type.includes('powerpoint') || selectedFile.name.toLowerCase().endsWith('.ppt') || selectedFile.name.toLowerCase().endsWith('.pptx')) {
-        fileType = 'PPT';
-      } else if (selectedFile.type.includes('word') || selectedFile.name.toLowerCase().endsWith('.doc') || selectedFile.name.toLowerCase().endsWith('.docx')) {
-        fileType = 'DOC';
-      } else if (selectedFile.type === 'text/plain' || selectedFile.name.toLowerCase().endsWith('.txt')) {
-        fileType = 'TXT';
-      } else if (selectedFile.type === 'application/zip' || selectedFile.name.toLowerCase().endsWith('.zip')) {
-        fileType = 'ZIP';
+      let fileType = "OTHER";
+      if (
+        selectedFile.type === "application/pdf" ||
+        selectedFile.name.toLowerCase().endsWith(".pdf")
+      ) {
+        fileType = "PDF";
+      } else if (
+        selectedFile.type.includes("powerpoint") ||
+        selectedFile.name.toLowerCase().endsWith(".ppt") ||
+        selectedFile.name.toLowerCase().endsWith(".pptx")
+      ) {
+        fileType = "PPT";
+      } else if (
+        selectedFile.type.includes("word") ||
+        selectedFile.name.toLowerCase().endsWith(".doc") ||
+        selectedFile.name.toLowerCase().endsWith(".docx")
+      ) {
+        fileType = "DOC";
+      } else if (
+        selectedFile.type === "text/plain" ||
+        selectedFile.name.toLowerCase().endsWith(".txt")
+      ) {
+        fileType = "TXT";
+      } else if (
+        selectedFile.type === "application/zip" ||
+        selectedFile.name.toLowerCase().endsWith(".zip")
+      ) {
+        fileType = "ZIP";
       }
 
       const { error: insertError } = await supabase
-        .from('course_materials')
+        .from("course_materials")
         .insert({
           course_id: courseId,
           title: materialTitle.trim(),
@@ -254,7 +338,7 @@ const CourseMaterials = () => {
         });
 
       if (insertError) {
-        await supabase.storage.from('course-materials').remove([fileName]);
+        await supabase.storage.from("course-materials").remove([fileName]);
         toast({
           title: "Upload Failed",
           description: "Failed to save material information. Please try again.",
@@ -269,8 +353,8 @@ const CourseMaterials = () => {
       });
 
       setSelectedFile(null);
-      setMaterialTitle('');
-      setMaterialCategory('');
+      setMaterialTitle("");
+      setMaterialCategory("");
       fetchCourseMaterials();
     } catch (error) {
       toast({
@@ -284,15 +368,15 @@ const CourseMaterials = () => {
   };
 
   const handleDelete = async (materialId: string, fileKey: string) => {
-    if (!window.confirm('Are you sure you want to delete this material?')) {
+    if (!window.confirm("Are you sure you want to delete this material?")) {
       return;
     }
 
     try {
       const { error: deleteError } = await supabase
-        .from('course_materials')
+        .from("course_materials")
         .delete()
-        .eq('id', materialId);
+        .eq("id", materialId);
 
       if (deleteError) {
         toast({
@@ -304,7 +388,7 @@ const CourseMaterials = () => {
       }
 
       if (fileKey) {
-        await supabase.storage.from('course-materials').remove([fileKey]);
+        await supabase.storage.from("course-materials").remove([fileKey]);
       }
 
       toast({
@@ -322,14 +406,22 @@ const CourseMaterials = () => {
     }
   };
 
-  const filteredMaterials = materials.filter(material => {
-    if (selectedFileType !== 'all' && material.file_type !== selectedFileType) return false;
-    if (selectedCategory === 'all') return true;
-    if (selectedCategory === 'Uncategorized') return !material.category || !material.category.trim();
+  const filteredMaterials = materials.filter((material) => {
+    if (selectedFileType !== "all" && material.file_type !== selectedFileType)
+      return false;
+    if (selectedCategory === "all") return true;
+    if (selectedCategory === "Uncategorized")
+      return !material.category || !material.category.trim();
     return material.category?.trim() === selectedCategory;
   });
 
-  const uniqueCategories = Array.from(new Set(materials.map(m => (m.category && m.category.trim()) ? m.category.trim() : 'Uncategorized')));
+  const uniqueCategories = Array.from(
+    new Set(
+      materials.map((m) =>
+        m.category && m.category.trim() ? m.category.trim() : "Uncategorized"
+      )
+    )
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -347,62 +439,68 @@ const CourseMaterials = () => {
             <div className="flex items-center space-x-4">
               <Button
                 variant="ghost"
-                onClick={() => navigate('/teacher/dashboard')}
-                className="text-sm"
-              >
+                onClick={() => navigate("/teacher/dashboard")}
+                className="text-sm">
                 Dashboard
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => navigate('/teacher/courses')}
-                className="text-sm"
-              >
+                onClick={() => navigate("/teacher/courses")}
+                className="text-sm">
                 My Courses
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => navigate('/teacher/assignments')}
-                className="text-sm"
-              >
+                onClick={() => navigate("/teacher/assignments")}
+                className="text-sm">
                 Assignments
               </Button>
               <Button
                 variant="ghost"
                 className="text-sm"
-              >
+                onClick={() => navigate("/teacher/students")}>
                 Students
               </Button>
               <Button
                 variant="ghost"
                 className="text-sm"
-                onClick={() => navigate('/teacher/analytics')}>
+                onClick={() => navigate("/teacher/analytics")}>
                 Analytics
               </Button>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Button
+                    variant="ghost"
+                    className="relative h-8 w-8 rounded-full">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-medium">
-                      {getInitials(profile?.full_name || '')}
+                      {getInitials(profile?.full_name || "")}
                     </div>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{profile?.full_name}</p>
-                      <p className="text-xs leading-none text-muted-foreground">{profile?.email}</p>
+                      <p className="text-sm font-medium leading-none">
+                        {profile?.full_name}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {profile?.email}
+                      </p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/teacher/profile')}>
+                  <DropdownMenuItem
+                    onClick={() => navigate("/teacher/profile")}>
                     <User className="mr-2 h-4 w-4" />
                     <span>Profile</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut}>
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}>
                     <LogOut className="mr-2 h-4 w-4" />
-                    <span>{isLoggingOut ? 'Logging out...' : 'Log out'}</span>
+                    <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -417,8 +515,7 @@ const CourseMaterials = () => {
           <Button
             variant="ghost"
             onClick={() => navigate(`/teacher/courses/${courseId}`)}
-            className="flex items-center space-x-2"
-          >
+            className="flex items-center space-x-2">
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Course</span>
           </Button>
@@ -426,7 +523,9 @@ const CourseMaterials = () => {
 
         <div className="space-y-2">
           <h1 className="text-4xl font-bold">Course Materials</h1>
-          <p className="text-muted-foreground">Upload and manage materials for your course</p>
+          <p className="text-muted-foreground">
+            Upload and manage materials for your course
+          </p>
         </div>
 
         {/* Upload Form */}
@@ -468,11 +567,13 @@ const CourseMaterials = () => {
                 />
                 {selectedFile && (
                   <p className="text-sm text-muted-foreground">
-                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                    Selected: {selectedFile.name} (
+                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  Accepted formats: PDF, PPT, PPTX, DOC, DOCX, TXT, ZIP (Max 10MB)
+                  Accepted formats: PDF, PPT, PPTX, DOC, DOCX, TXT, ZIP (Max
+                  10MB)
                 </p>
               </div>
 
@@ -482,15 +583,14 @@ const CourseMaterials = () => {
                   variant="outline"
                   onClick={() => {
                     setSelectedFile(null);
-                    setMaterialTitle('');
-                    setMaterialCategory('');
+                    setMaterialTitle("");
+                    setMaterialCategory("");
                   }}
-                  disabled={uploading}
-                >
+                  disabled={uploading}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={uploading}>
-                  {uploading ? 'Uploading...' : 'Upload Material'}
+                  {uploading ? "Uploading..." : "Upload Material"}
                 </Button>
               </div>
             </form>
@@ -501,7 +601,9 @@ const CourseMaterials = () => {
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
             <Label htmlFor="file-type-filter">Filter by Type:</Label>
-            <Select value={selectedFileType} onValueChange={setSelectedFileType}>
+            <Select
+              value={selectedFileType}
+              onValueChange={setSelectedFileType}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="All Types" />
               </SelectTrigger>
@@ -517,14 +619,18 @@ const CourseMaterials = () => {
           </div>
           <div className="flex items-center space-x-2">
             <Label htmlFor="category-filter">Filter by Category:</Label>
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <Select
+              value={selectedCategory}
+              onValueChange={setSelectedCategory}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
-                {uniqueCategories.map(category => (
-                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                {uniqueCategories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -564,7 +670,9 @@ const CourseMaterials = () => {
               <FileText className="h-12 w-12 text-muted-foreground mx-auto" />
               <div>
                 <h3 className="text-lg font-semibold">No materials yet</h3>
-                <p className="text-muted-foreground">Upload your first course material to get started</p>
+                <p className="text-muted-foreground">
+                  Upload your first course material to get started
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -573,31 +681,45 @@ const CourseMaterials = () => {
         {/* Materials List */}
         {!loading && !error && filteredMaterials.length > 0 && (
           <div className="space-y-6">
-            {uniqueCategories.map(category => {
-              const categoryMaterials = filteredMaterials.filter(m => {
-                if (category === 'Uncategorized') return !m.category || !m.category.trim();
+            {uniqueCategories.map((category) => {
+              const categoryMaterials = filteredMaterials.filter((m) => {
+                if (category === "Uncategorized")
+                  return !m.category || !m.category.trim();
                 return m.category?.trim() === category;
               });
               if (categoryMaterials.length === 0) return null;
               return (
                 <div key={category} className="space-y-4">
-                  <h3 className="text-xl font-semibold border-b pb-2">{category}</h3>
+                  <h3 className="text-xl font-semibold border-b pb-2">
+                    {category}
+                  </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {categoryMaterials.map((material) => (
-                      <Card key={material.id} className="hover:border-primary/40 transition-all">
+                      <Card
+                        key={material.id}
+                        className="hover:border-primary/40 transition-all">
                         <CardHeader>
                           <div className="flex items-start justify-between">
-                            {material.file_type === 'PDF' ? (
+                            {material.file_type === "PDF" ? (
                               <FileText className="h-8 w-8 text-red-500" />
                             ) : (
                               <File className="h-8 w-8 text-blue-500" />
                             )}
-                            <Badge variant="secondary">{material.file_type}</Badge>
+                            <Badge variant="secondary">
+                              {material.file_type}
+                            </Badge>
                           </div>
-                          <CardTitle className="text-lg font-semibold">{material.title}</CardTitle>
+                          <CardTitle className="text-lg font-semibold">
+                            {material.title}
+                          </CardTitle>
                           <CardDescription className="flex items-center space-x-1">
                             <Calendar className="h-4 w-4" />
-                            <span>Uploaded {new Date(material.uploaded_at).toLocaleDateString()}</span>
+                            <span>
+                              Uploaded{" "}
+                              {new Date(
+                                material.uploaded_at
+                              ).toLocaleDateString()}
+                            </span>
                           </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -605,17 +727,22 @@ const CourseMaterials = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => window.open(material.file_url, '_blank')}
-                              className="flex-1"
-                            >
+                              onClick={() =>
+                                window.open(material.file_url, "_blank")
+                              }
+                              className="flex-1">
                               <Download className="h-4 w-4 mr-2" />
                               Download
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleDelete(material.id, material.file_key || '')}
-                            >
+                              onClick={() =>
+                                handleDelete(
+                                  material.id,
+                                  material.file_key || ""
+                                )
+                              }>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
