@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+<<<<<<< HEAD
 import {
   GraduationCap,
   BookOpen,
@@ -275,10 +276,58 @@ const StudentDashboard = () => {
   useEffect(() => {
     fetchAllDashboardData();
   }, []);
+=======
+import { GraduationCap, BookOpen, FileText, Trophy, Bell } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+
+const StudentDashboard = () => {
+  const [session, setSession] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+  }, []);
+
+  const { data: enrollments = [] } = useQuery({
+    queryKey: ['student-enrollments', session?.user?.id],
+    queryFn: async () => {
+      if (!session?.user?.id) return [];
+      const { data, error } = await supabase
+        .from('enrollments')
+        .select('*, courses(*)')
+        .eq('student_id', session.user.id);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!session?.user?.id,
+  });
+
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['notifications', session?.user?.id],
+    queryFn: async () => {
+      if (!session?.user?.id) return [];
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('is_read', false)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!session?.user?.id,
+  });
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
       <nav className="border-b border-border bg-card/50 backdrop-blur-lg sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
@@ -289,6 +338,7 @@ const StudentDashboard = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
+<<<<<<< HEAD
               <Button
                 variant="ghost"
                 size="sm"
@@ -345,12 +395,26 @@ const StudentDashboard = () => {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+=======
+              <Link to="/student/courses"><Button variant="ghost" size="sm">My Courses</Button></Link>
+              <div className="relative">
+                <Button variant="ghost" size="icon">
+                  <Bell className="h-5 w-5" />
+                </Button>
+                {notifications.length > 0 && (
+                  <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-xs flex items-center justify-center text-white">
+                    {notifications.length}
+                  </span>
+                )}
+              </div>
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
             </div>
           </div>
         </div>
       </nav>
 
       <div className="container mx-auto px-4 py-8 space-y-8">
+<<<<<<< HEAD
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
@@ -382,11 +446,21 @@ const StudentDashboard = () => {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="p-6 bg-card border-border hover:border-primary/40 transition-all">
+=======
+        <div>
+          <h1 className="text-4xl font-bold mb-2">My Learning Dashboard 👋</h1>
+          <p className="text-muted-foreground">Continue your learning journey</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="p-6 bg-card border-border">
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
             <div className="flex items-center gap-4">
               <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
                 <BookOpen className="h-6 w-6 text-primary" />
               </div>
               <div>
+<<<<<<< HEAD
                 {loadingCourses ? (
                   <Skeleton className="h-8 w-10 mb-1" />
                 ) : (
@@ -433,13 +507,17 @@ const StudentDashboard = () => {
                 <div className="text-sm text-muted-foreground">
                   Learning Time
                 </div>
+=======
+                <div className="text-2xl font-bold">{enrollments.length}</div>
+                <div className="text-sm text-muted-foreground">Enrolled Courses</div>
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
               </div>
             </div>
           </Card>
         </div>
 
-        {/* Continue Learning */}
         <div className="space-y-4">
+<<<<<<< HEAD
           <h2 className="text-2xl font-bold">Continue Learning</h2>
           {loadingCourses ? (
             <div className="grid md:grid-cols-2 gap-6">
@@ -535,6 +613,27 @@ const StudentDashboard = () => {
                     onClick={() => navigate(`/student/courses/${course.id}`)}>
                     Explore Course
                   </Button>
+=======
+          <h2 className="text-2xl font-bold">My Courses</h2>
+          {enrollments.length === 0 ? (
+            <Card className="p-12 text-center bg-card border-border">
+              <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No courses yet</h3>
+              <p className="text-muted-foreground mb-4">Enroll in a course to get started</p>
+              <Link to="/student/courses/browse">
+                <Button>Browse Courses</Button>
+              </Link>
+            </Card>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-6">
+              {enrollments.map((enrollment: any) => (
+                <Card key={enrollment.id} className="p-6 bg-card border-border">
+                  <h3 className="font-semibold text-lg mb-2">{enrollment.courses.title}</h3>
+                  <p className="text-sm text-muted-foreground mb-4">{enrollment.courses.description}</p>
+                  <Link to={`/student/courses/${enrollment.courses.id}`}>
+                    <Button size="sm" className="w-full">View Course</Button>
+                  </Link>
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
                 </Card>
               ))}
             </div>

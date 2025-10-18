@@ -43,6 +43,7 @@ export type Database = {
       }
       assignments: {
         Row: {
+<<<<<<< HEAD
           id: string
           course_id: string
           title: string
@@ -188,11 +189,80 @@ export type Database = {
           content: string
           created_at?: string | null
           updated_at?: string | null
+=======
+          course_id: string
+          created_at: string
+          description: string | null
+          due_date: string | null
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          created_at: string
+          description: string | null
+          duration: number | null
+          file_url: string | null
+          id: string
+          teacher_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          duration?: number | null
+          file_url?: string | null
+          id?: string
+          teacher_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          duration?: number | null
+          file_url?: string | null
+          id?: string
+          teacher_id?: string
+          title?: string
+          updated_at?: string
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
         }
         Relationships: []
       }
       enrollments: {
         Row: {
+<<<<<<< HEAD
           id: string
           course_id: string
           student_id: string
@@ -266,6 +336,62 @@ export type Database = {
           message?: string
           is_read?: boolean
           created_at?: string | null
+=======
+          course_id: string
+          enrolled_at: string
+          id: string
+          student_id: string
+        }
+        Insert: {
+          course_id: string
+          enrolled_at?: string
+          id?: string
+          student_id: string
+        }
+        Update: {
+          course_id?: string
+          enrolled_at?: string
+          id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          related_id: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          related_id?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          related_id?: string | null
+          type?: string
+          user_id?: string
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
         }
         Relationships: []
       }
@@ -334,6 +460,7 @@ export type Database = {
       }
       submissions: {
         Row: {
+<<<<<<< HEAD
           id: string
           assignment_id: string
           student_id: string
@@ -361,6 +488,46 @@ export type Database = {
           answers?: Json | null
         }
         Relationships: []
+=======
+          assignment_id: string
+          feedback: string | null
+          file_url: string | null
+          grade: number | null
+          graded_at: string | null
+          id: string
+          student_id: string
+          submitted_at: string
+        }
+        Insert: {
+          assignment_id: string
+          feedback?: string | null
+          file_url?: string | null
+          grade?: number | null
+          graded_at?: string | null
+          id?: string
+          student_id: string
+          submitted_at?: string
+        }
+        Update: {
+          assignment_id?: string
+          feedback?: string | null
+          file_url?: string | null
+          grade?: number | null
+          graded_at?: string | null
+          id?: string
+          student_id?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+>>>>>>> 4bf0dd9b78819883adc79f7c0bf9c00b2f718655
       }
       teacher_demo_accounts: {
         Row: {
